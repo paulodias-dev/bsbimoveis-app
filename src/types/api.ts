@@ -1,10 +1,6 @@
 export type PropertyPurpose = 'sale' | 'rent' | 'seasonal';
 export type PropertyPublicationStatus =
-  | 'draft'
-  | 'pending_review'
-  | 'approved'
-  | 'rejected'
-  | 'paused';
+  'draft' | 'pending_review' | 'approved' | 'rejected' | 'paused';
 
 export interface AuthUser {
   id: number;
@@ -91,6 +87,8 @@ export interface Property {
   bathrooms: number | null;
   parking_spaces: number | null;
   address_line: string | null;
+  address_complement?: string | null;
+  can_request_publication?: boolean;
   address_number?: string | null;
   neighborhood: string | null;
   city: string | null;

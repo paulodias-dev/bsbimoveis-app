@@ -1,34 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { PropertyFormValues } from './schema';
+import { draftKey, parseCursor, type Cursor } from '../portfolio';
 
-const STORAGE_KEY = 'bsbimoveis:property-wizard:draft';
-
-export interface PropertyWizardDraft {
-  propertyId: number | null;
-  currentStep: number;
-  maxUnlockedStep: number;
-  values: PropertyFormValues;
-  savedAt: string;
+export async function loadPropertyDraft(owner: number): Promise<Cursor | null> {
+  const raw = await AsyncStorage.getItem(draftKey(owner));
+  return parseCursor(raw);
 }
-
-export async function loadPropertyDraft(): Promise<PropertyWizardDraft | null> {
-  try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as PropertyWizardDraft) : null;
-  } catch {
-    return null;
-  }
+export async function savePropertyDraft(owner: number, d: Cursor) {
+  await AsyncStorage.setItem(draftKey(owner), JSON.stringify(d));
 }
-
-export async function savePropertyDraft(
-  draft: Omit<PropertyWizardDraft, 'savedAt'>,
-): Promise<void> {
-  await AsyncStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify({ ...draft, savedAt: new Date().toISOString() }),
-  );
-}
-
-export async function clearPropertyDraft(): Promise<void> {
-  await AsyncStorage.removeItem(STORAGE_KEY);
+export async function clearPropertyDraft(owner: number, id: number) {
+  if ((await loadPropertyDraft(owner))?.propertyId === id)
+    await AsyncStorage.removeItem(draftKey(owner));
 }

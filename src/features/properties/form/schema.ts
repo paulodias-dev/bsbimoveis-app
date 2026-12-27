@@ -4,9 +4,14 @@ import type { Property, PropertyPurpose } from '@/types/api';
 const numberText = z
   .string()
   .trim()
-  .refine((value) => value === '' || Number.isFinite(Number(value.replace(',', '.'))), {
-    message: 'Informe um número válido.',
-  });
+  .refine(
+    (value) =>
+      value === '' ||
+      (/^\d+(?:[.,]\d{1,2})?$/.test(value) && Number(value.replace(',', '.')) <= 9999999999.99),
+    {
+      message: 'Informe um número válido.',
+    },
+  );
 
 const nonNegativeNumberText = numberText.refine(
   (value) => value === '' || Number(value.replace(',', '.')) >= 0,
@@ -14,8 +19,8 @@ const nonNegativeNumberText = numberText.refine(
 );
 
 const integerText = nonNegativeNumberText.refine(
-  (value) => value === '' || Number.isInteger(Number(value.replace(',', '.'))),
-  { message: 'Informe um número inteiro.' },
+  (value) => value === '' || (/^\d+$/.test(value) && Number(value) <= 255),
+  { message: 'Informe um inteiro de 0 a 255.' },
 );
 
 const positiveMoneyText = z
@@ -29,12 +34,16 @@ export const propertyPurposeSchema = z.enum(['sale', 'rent', 'seasonal']);
 
 export const detailsStepSchema = z
   .object({
-    title: z.string().trim().min(5, 'Informe um título com pelo menos 5 caracteres.'),
-    description: z
+    title: z
       .string()
       .trim()
-      .min(20, 'Descreva o imóvel com pelo menos 20 caracteres.'),
-    category_id: z.string().trim().min(1, 'Selecione a categoria do imóvel.'),
+      .min(8, 'Informe ao menos 8 caracteres.')
+      .max(160, 'Use até 160 caracteres.'),
+    description: z.string().trim().max(5000, 'Use até 5.000 caracteres.'),
+    category_id: z
+      .string()
+      .trim()
+      .regex(/^[1-9]\d*$/, 'Selecione a categoria do imóvel.'),
     purpose: propertyPurposeSchema,
     price_sale: nonNegativeNumberText,
     price_rent: nonNegativeNumberText,
@@ -48,6 +57,26 @@ export const detailsStepSchema = z
     parking_spaces: integerText,
   })
   .superRefine((values, context) => {
+    for (const field of ['area_useful', 'area_total', 'iptu', 'condo_fee'] as const) {
+      const value = nullableNumber(values[field]);
+      if (value !== null && (value > 99999999.99 || (field.startsWith('area') && value <= 0)))
+        context.addIssue({
+          code: 'custom',
+          path: [field],
+          message: 'Confira o valor. A área deve ser positiva e o máximo é 99.999.999,99.',
+        });
+    }
+    if (
+      values.area_total &&
+      (!values.area_useful ||
+        Number(values.area_total.replace(',', '.')) <
+          Number(values.area_useful.replace(',', '.')))
+    )
+      context.addIssue({
+        code: 'custom',
+        path: ['area_total'],
+        message: 'Informe a área útil e uma área total igual ou maior.',
+      });
     const priceField =
       values.purpose === 'rent'
         ? 'price_rent'
@@ -68,29 +97,45 @@ export const detailsStepSchema = z
 export const addressStepSchema = z.object({
   postal_code: z
     .string()
+    .regex(/^\d{5}-?\d{3}$/, 'CEP inválido.')
     .transform((value) => value.replace(/\D/g, ''))
     .refine((value) => value.length === 8, 'Informe um CEP válido com 8 dígitos.'),
-  address_line: z.string().trim().min(3, 'Informe o endereço.'),
-  address_number: z.string().trim().optional(),
-  neighborhood: z.string().trim().min(2, 'Informe o bairro.'),
-  city: z.string().trim().min(2, 'Informe a cidade.'),
+  address_line: z.string().trim().max(255).min(3, 'Informe o endereço.'),
+  address_number: z.string().trim().max(30),
+  address_complement: z.string().trim().max(120),
+  neighborhood: z.string().trim().max(120).min(2, 'Informe o bairro.'),
+  city: z.string().trim().max(120).min(2, 'Informe a cidade.'),
   state: z
     .string()
     .trim()
     .transform((value) => value.toUpperCase())
-    .refine((value) => value.length === 2, 'Informe a UF com 2 letras.'),
+    .refine((value) => /^[A-Z]{2}$/.test(value), 'Informe a UF com 2 letras.'),
   latitude: z
     .string()
     .trim()
-    .refine((value) => Number.isFinite(Number(value)) && Number(value) >= -90 && Number(value) <= 90, {
-      message: 'Defina uma latitude válida no mapa.',
-    }),
+    .refine(
+      (value) =>
+        value.length > 0 &&
+        Number.isFinite(Number(value)) &&
+        Number(value) >= -90 &&
+        Number(value) <= 90,
+      {
+        message: 'Defina uma latitude válida no mapa.',
+      },
+    ),
   longitude: z
     .string()
     .trim()
-    .refine((value) => Number.isFinite(Number(value)) && Number(value) >= -180 && Number(value) <= 180, {
-      message: 'Defina uma longitude válida no mapa.',
-    }),
+    .refine(
+      (value) =>
+        value.length > 0 &&
+        Number.isFinite(Number(value)) &&
+        Number(value) >= -180 &&
+        Number(value) <= 180,
+      {
+        message: 'Defina uma longitude válida no mapa.',
+      },
+    ),
 });
 
 export const amenitiesStepSchema = z.object({
@@ -99,7 +144,12 @@ export const amenitiesStepSchema = z.object({
 
 export const propertyFormSchema = detailsStepSchema
   .and(addressStepSchema)
-  .and(amenitiesStepSchema);
+  .and(amenitiesStepSchema)
+  .superRefine((values, ctx) => {
+    for (const field of ['area_useful', 'area_total'] as const)
+      if (!values[field])
+        ctx.addIssue({ code: 'custom', path: [field], message: 'Obrigatória para publicar.' });
+  });
 
 export interface PropertyFormValues {
   title: string;
@@ -119,6 +169,7 @@ export interface PropertyFormValues {
   postal_code: string;
   address_line: string;
   address_number: string;
+  address_complement: string;
   neighborhood: string;
   city: string;
   state: string;
@@ -145,11 +196,12 @@ export const defaultPropertyFormValues: PropertyFormValues = {
   postal_code: '',
   address_line: '',
   address_number: '',
+  address_complement: '',
   neighborhood: '',
-  city: 'Brasília',
-  state: 'DF',
-  latitude: '-15.793889',
-  longitude: '-47.882778',
+  city: '',
+  state: '',
+  latitude: '',
+  longitude: '',
   amenity_ids: [],
 };
 
@@ -176,11 +228,12 @@ export function propertyToFormValues(property: Property): PropertyFormValues {
     postal_code: property.postal_code ?? '',
     address_line: property.address_line ?? '',
     address_number: property.address_number ?? '',
+    address_complement: property.address_complement ?? '',
     neighborhood: property.neighborhood ?? '',
-    city: property.city ?? 'Brasília',
-    state: property.state ?? 'DF',
-    latitude: asText(property.latitude ?? -15.793889),
-    longitude: asText(property.longitude ?? -47.882778),
+    city: property.city ?? '',
+    state: property.state ?? '',
+    latitude: asText(property.latitude),
+    longitude: asText(property.longitude),
     amenity_ids: property.amenities?.map((amenity) => amenity.id) ?? [],
   };
 }
@@ -195,14 +248,22 @@ export function nullableNumber(value: string): number | null {
 export function buildDetailsPayload(values: PropertyFormValues) {
   const activePrice =
     values.purpose === 'rent'
-      ? { price_sale: null, price_rent: nullableNumber(values.price_rent), price_seasonal_daily: null }
+      ? {
+          price_sale: null,
+          price_rent: nullableNumber(values.price_rent),
+          price_seasonal_daily: null,
+        }
       : values.purpose === 'seasonal'
         ? {
             price_sale: null,
             price_rent: null,
             price_seasonal_daily: nullableNumber(values.price_seasonal_daily),
           }
-        : { price_sale: nullableNumber(values.price_sale), price_rent: null, price_seasonal_daily: null };
+        : {
+            price_sale: nullableNumber(values.price_sale),
+            price_rent: null,
+            price_seasonal_daily: null,
+          };
 
   return {
     title: values.title.trim(),
@@ -210,8 +271,8 @@ export function buildDetailsPayload(values: PropertyFormValues) {
     category_id: Number(values.category_id),
     purpose: values.purpose,
     ...activePrice,
-    area_useful: nullableNumber(values.area_useful),
-    area_total: nullableNumber(values.area_total),
+    ...(values.area_useful.trim() ? { area_useful: nullableNumber(values.area_useful) } : {}),
+    ...(values.area_total.trim() ? { area_total: nullableNumber(values.area_total) } : {}),
     iptu: nullableNumber(values.iptu),
     condo_fee: nullableNumber(values.condo_fee),
     bedrooms: nullableNumber(values.bedrooms),
@@ -225,6 +286,7 @@ export function buildAddressPayload(values: PropertyFormValues) {
     postal_code: values.postal_code.replace(/\D/g, ''),
     address_line: values.address_line.trim(),
     address_number: values.address_number.trim() || null,
+    address_complement: values.address_complement.trim() || null,
     neighborhood: values.neighborhood.trim(),
     city: values.city.trim(),
     state: values.state.trim().toUpperCase(),

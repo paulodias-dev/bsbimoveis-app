@@ -1,3 +1,4 @@
+import { labels, status } from '../../portfolio';
 import { StyleSheet, Text, View } from 'react-native';
 import { Card } from '@/components/ui/Card';
 import type { Property, PropertyCategory, PropertyPurpose } from '@/types/api';
@@ -32,24 +33,19 @@ export function ReviewStep({ values, property, categories }: ReviewStepProps) {
   const category = categories.find((item) => String(item.id) === values.category_id);
   const price = activePrice(values);
   const location = [values.neighborhood, values.city, values.state].filter(Boolean).join(', ');
-  const publicationLocked =
-    property.publication_status === 'pending_review' ||
-    property.publication_status === 'approved' ||
-    property.is_published;
-
   return (
     <View style={styles.container}>
       <Card style={styles.hero}>
         <View style={styles.statusRow}>
           <View style={styles.statusBadge}>
-            <Text style={styles.statusText}>
-              {publicationLocked ? 'PUBLICAÇÃO EM ANDAMENTO' : 'PRONTO PARA REVISÃO'}
-            </Text>
+            <Text style={styles.statusText}>{labels[status(property)]}</Text>
           </View>
         </View>
         <Text style={styles.title}>{values.title}</Text>
         <Text style={styles.location}>{location || 'Localização não informada'}</Text>
-        <Text style={styles.price}>{price === null ? 'Preço não informado' : formatCurrency(price)}</Text>
+        <Text style={styles.price}>
+          {price === null ? 'Preço não informado' : formatCurrency(price)}
+        </Text>
       </Card>
 
       <Card style={styles.section}>
@@ -60,13 +56,31 @@ export function ReviewStep({ values, property, categories }: ReviewStepProps) {
           <Summary label="Quartos" value={values.bedrooms || '—'} />
           <Summary label="Banheiros" value={values.bathrooms || '—'} />
           <Summary label="Vagas" value={values.parking_spaces || '—'} />
-          <Summary label="Área útil" value={values.area_useful ? `${values.area_useful} m²` : '—'} />
+          <Summary
+            label="Área útil"
+            value={values.area_useful ? `${values.area_useful} m²` : '—'}
+          />
+          <Summary label="Área total" value={values.area_total || '—'} />
           <Summary label="Comodidades" value={String(values.amenity_ids.length)} />
           <Summary label="Fotos" value={String(property.photos?.length ?? 0)} />
         </View>
       </Card>
 
       <Card style={styles.section}>
+        <Text style={styles.sectionTitle}>Endereço</Text>
+        <Text style={styles.description}>
+          {[
+            values.address_line,
+            values.address_number,
+            values.address_complement,
+            values.neighborhood,
+            values.city,
+            values.state,
+            values.postal_code,
+          ]
+            .filter(Boolean)
+            .join(', ') || 'Endereço pendente'}
+        </Text>
         <Text style={styles.sectionTitle}>Descrição</Text>
         <Text style={styles.description}>{values.description}</Text>
       </Card>
@@ -74,10 +88,11 @@ export function ReviewStep({ values, property, categories }: ReviewStepProps) {
       <Card style={styles.notice}>
         <Text style={styles.noticeTitle}>Publicação sob revisão</Text>
         <Text style={styles.noticeText}>
-          Ao solicitar a publicação, o anúncio será enviado para análise. Ele só aparecerá na vitrine depois da aprovação.
+          A publicação exige área útil, área total e uma foto. A disponibilidade do plano e a
+          aprovação são confirmadas pelo portal.
         </Text>
         {property.photos.length === 0 ? (
-          <Text style={styles.warning}>Recomendação: adicione fotos antes de solicitar a publicação.</Text>
+          <Text style={styles.warning}>Adicione pelo menos uma foto para publicar.</Text>
         ) : null}
       </Card>
     </View>

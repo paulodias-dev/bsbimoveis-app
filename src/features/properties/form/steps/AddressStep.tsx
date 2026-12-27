@@ -27,7 +27,7 @@ export function AddressStep({ onFeedback }: AddressStepProps) {
   const longitude = useWatch({ control, name: 'longitude' });
   const [isLookingUpCep, setIsLookingUpCep] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
-  const lastCepRef = useRef('');
+  const lastCepRef = useRef(postalCode.replace(/\D/g, ''));
 
   const coordinate = useMemo(() => {
     const lat = Number(latitude);
@@ -84,14 +84,21 @@ export function AddressStep({ onFeedback }: AddressStepProps) {
 
   useEffect(() => {
     const digits = postalCode.replace(/\D/g, '');
-    if (digits.length !== 8 || digits === lastCepRef.current) return;
+    if (digits === lastCepRef.current) return;
+    setValue('latitude', '');
+    setValue('longitude', '');
+    lastCepRef.current = '';
+    if (digits.length !== 8) return;
 
+    let active = true;
     const timer = setTimeout(() => {
       void (async () => {
         setIsLookingUpCep(true);
         onFeedback(null);
         try {
           const address = await lookupPostalCode(digits);
+          if (!active) return;
+
           setValue('postal_code', address.postalCode, { shouldDirty: true });
           if (address.street) setValue('address_line', address.street, { shouldDirty: true });
           if (address.neighborhood) {
@@ -102,6 +109,7 @@ export function AddressStep({ onFeedback }: AddressStepProps) {
           lastCepRef.current = digits;
           onFeedback('CEP encontrado. Confira o número e localize no mapa.', 'success');
         } catch (error) {
+          if (!active) return;
           onFeedback(
             error instanceof Error ? error.message : 'Não foi possível consultar o CEP.',
             'error',
@@ -112,7 +120,10 @@ export function AddressStep({ onFeedback }: AddressStepProps) {
       })();
     }, 450);
 
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [onFeedback, postalCode, setValue]);
 
   return (
@@ -124,7 +135,11 @@ export function AddressStep({ onFeedback }: AddressStepProps) {
           label="CEP"
           placeholder="00000-000"
           keyboardType="numeric"
-          hint={isLookingUpCep ? 'Consultando CEP...' : 'O endereço será preenchido automaticamente.'}
+          hint={
+            isLookingUpCep
+              ? 'Consultando CEP...'
+              : 'O endereço será preenchido automaticamente.'
+          }
         />
         <FormTextField
           name="address_line"
@@ -137,6 +152,11 @@ export function AddressStep({ onFeedback }: AddressStepProps) {
           label="Número"
           placeholder="Ex.: 120 ou S/N"
           autoCapitalize="characters"
+        />
+        <FormTextField
+          name="address_complement"
+          label="Complemento"
+          placeholder="Bloco, apartamento ou referência"
         />
         <FormTextField
           name="neighborhood"
@@ -202,7 +222,12 @@ export function AddressStep({ onFeedback }: AddressStepProps) {
           </MapView>
         </View>
         <Text style={styles.coordinates}>
-          Coordenadas: {Number(latitude).toFixed(6)}, {Number(longitude).toFixed(6)}
+          {latitude && longitude
+            ? 'Coordenadas: ' +
+              Number(latitude).toFixed(6) +
+              ', ' +
+              Number(longitude).toFixed(6)
+            : 'Localize o endereço ou arraste o pino para confirmar a posição.'}
         </Text>
       </Card>
     </View>

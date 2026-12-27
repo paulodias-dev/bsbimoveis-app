@@ -1,15 +1,9 @@
+import { labels, status } from '@/features/properties/portfolio';
 import { useListings } from '@/features/discovery/queries';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Image,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Screen } from '@/components/ui/Screen';
@@ -35,26 +29,23 @@ function todayLabel(): string {
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
-function propertyStatus(property: Property): { label: string; tone: 'success' | 'warning' | 'muted' } {
+function propertyStatus(property: Property): {
+  label: string;
+  tone: 'success' | 'warning' | 'muted';
+} {
   if (property.publication_status === 'pending_review') {
     return { label: 'Em revisão', tone: 'warning' };
   }
   if (property.publication_status === 'approved' && property.is_published) {
     return { label: 'Publicado', tone: 'success' };
   }
-  return { label: 'Rascunho', tone: 'muted' };
+  return { label: labels[status(property)], tone: 'muted' };
 }
 
 export default function DashboardScreen() {
   const { user } = useAuth();
   const { data: saved, refetch: refreshSaved } = useListings('favorites');
-  const {
-    hydrate,
-    isLoading,
-    error,
-    properties,
-    subscription,
-  } = usePainelStore();
+  const { hydrate, isLoading, error, properties, subscription } = usePainelStore();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
@@ -77,11 +68,7 @@ export default function DashboardScreen() {
     const pending = properties.filter(
       (property) => property.publication_status === 'pending_review',
     ).length;
-    const drafts = properties.filter(
-      (property) =>
-        property.publication_status === 'draft' ||
-        (!property.is_published && property.publication_status !== 'pending_review'),
-    ).length;
+    const drafts = properties.filter((property) => status(property) === 'draft').length;
     const views = properties.reduce(
       (total, property) => total + (property.views_count ?? 0),
       0,
@@ -93,8 +80,8 @@ export default function DashboardScreen() {
     const incomplete = properties.filter(
       (property) =>
         (property.photos_count ?? property.photos?.length ?? 0) < 3 ||
-        !property.latitude ||
-        !property.longitude,
+        property.latitude == null ||
+        property.longitude == null,
     ).length;
 
     return { published, pending, drafts, views, favoriteSignals, incomplete };
@@ -113,7 +100,10 @@ export default function DashboardScreen() {
   );
 
   const planLimit = subscription?.plan?.limit_properties ?? 0;
-  const usedSlots = properties.length;
+  const usedSlots =
+    planLimit > 0 && subscription?.remaining_slots != null
+      ? Math.max(0, planLimit - subscription.remaining_slots)
+      : summary.published + summary.pending;
   const usagePercentage = planLimit > 0 ? Math.min((usedSlots / planLimit) * 100, 100) : 0;
   const firstName = user?.name.split(/\s+/)[0] || 'cliente';
 
@@ -147,9 +137,12 @@ export default function DashboardScreen() {
           </View>
           <Text style={styles.today}>{todayLabel()}</Text>
         </View>
-        <Text style={styles.greeting}>{greeting()}, {firstName}.</Text>
+        <Text style={styles.greeting}>
+          {greeting()}, {firstName}.
+        </Text>
         <Text style={styles.heroDescription}>
-          Sua carteira está sincronizada. Veja o que exige atenção e continue a gestão sem sair do aplicativo.
+          Sua carteira está sincronizada. Veja o que exige atenção e continue a gestão sem sair
+          do aplicativo.
         </Text>
         <View style={styles.heroHighlights}>
           <View style={styles.heroHighlight}>
@@ -290,7 +283,9 @@ export default function DashboardScreen() {
         </View>
         <View style={styles.planFooter}>
           <View>
-            <Text style={styles.planSlots}>{subscription?.remaining_slots ?? 0} vaga(s) disponível(is)</Text>
+            <Text style={styles.planSlots}>
+              {subscription?.remaining_slots ?? 0} vaga(s) disponível(is)
+            </Text>
             <Text style={styles.planHint}>Amplie o plano quando sua carteira crescer.</Text>
           </View>
           <Pressable
@@ -314,7 +309,11 @@ export default function DashboardScreen() {
         <AttentionItem
           icon="time-outline"
           title="Anúncios em revisão"
-          description={summary.pending ? `${summary.pending} aguardando aprovação.` : 'Nenhum anúncio aguardando aprovação.'}
+          description={
+            summary.pending
+              ? `${summary.pending} aguardando aprovação.`
+              : 'Nenhum anúncio aguardando aprovação.'
+          }
           tone={summary.pending ? 'warning' : 'success'}
           onPress={() => router.push('/painel/imoveis')}
         />
@@ -322,7 +321,11 @@ export default function DashboardScreen() {
         <AttentionItem
           icon="images-outline"
           title="Qualidade do cadastro"
-          description={summary.incomplete ? `${summary.incomplete} anúncio(s) podem receber mais fotos ou localização.` : 'Sua carteira está bem preenchida.'}
+          description={
+            summary.incomplete
+              ? `${summary.incomplete} anúncio(s) podem receber mais fotos ou localização.`
+              : 'Sua carteira está bem preenchida.'
+          }
           tone={summary.incomplete ? 'warning' : 'success'}
           onPress={() => router.push('/painel/desempenho')}
         />
@@ -360,9 +363,13 @@ export default function DashboardScreen() {
           </View>
           <Text style={styles.emptyTitle}>Sua carteira começa aqui</Text>
           <Text style={styles.emptyDescription}>
-            Cadastre o primeiro imóvel e acompanhe publicação, visualizações e favoritos pelo aplicativo.
+            Cadastre o primeiro imóvel e acompanhe publicação, visualizações e favoritos pelo
+            aplicativo.
           </Text>
-          <Button label="Cadastrar primeiro imóvel" onPress={() => router.push('/painel/imoveis/novo')} />
+          <Button
+            label="Cadastrar primeiro imóvel"
+            onPress={() => router.push('/painel/imoveis/novo')}
+          />
         </GlassCard>
       )}
     </Screen>
@@ -414,13 +421,19 @@ function QuickAction({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.quickAction, primary && styles.quickActionPrimary, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.quickAction,
+        primary && styles.quickActionPrimary,
+        pressed && styles.pressed,
+      ]}
     >
       <View style={[styles.quickIcon, primary && styles.quickIconPrimary]}>
         <Ionicons name={icon} size={23} color={primary ? colors.white : colors.brand} />
       </View>
       <Text style={[styles.quickTitle, primary && styles.quickTitlePrimary]}>{title}</Text>
-      <Text style={[styles.quickDescription, primary && styles.quickDescriptionPrimary]}>{description}</Text>
+      <Text style={[styles.quickDescription, primary && styles.quickDescriptionPrimary]}>
+        {description}
+      </Text>
       <Ionicons
         name="arrow-forward-circle-outline"
         size={20}
@@ -444,9 +457,13 @@ function AttentionItem({
   tone: 'success' | 'warning' | 'brand';
   onPress: () => void;
 }) {
-  const toneColor = tone === 'success' ? colors.success : tone === 'warning' ? colors.warning : colors.brand;
+  const toneColor =
+    tone === 'success' ? colors.success : tone === 'warning' ? colors.warning : colors.brand;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.attentionItem, pressed && styles.pressed]}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.attentionItem, pressed && styles.pressed]}
+    >
       <View style={[styles.attentionIcon, { backgroundColor: `${toneColor}14` }]}>
         <Ionicons name={icon} size={21} color={toneColor} />
       </View>
@@ -502,9 +519,12 @@ function RecentProperty({ property }: { property: Property }) {
               </View>
               <Text style={styles.propertyId}>#{property.id}</Text>
             </View>
-            <Text style={styles.propertyTitle} numberOfLines={2}>{property.title}</Text>
+            <Text style={styles.propertyTitle} numberOfLines={2}>
+              {property.title}
+            </Text>
             <Text style={styles.propertyLocation} numberOfLines={1}>
-              {[property.neighborhood, property.city].filter(Boolean).join(' · ') || 'Localização não informada'}
+              {[property.neighborhood, property.city].filter(Boolean).join(' · ') ||
+                'Localização não informada'}
             </Text>
             <View style={styles.propertyStats}>
               <View style={styles.propertyStat}>
@@ -517,7 +537,9 @@ function RecentProperty({ property }: { property: Property }) {
               </View>
               <View style={styles.propertyStat}>
                 <Ionicons name="images-outline" size={13} color={colors.textMuted} />
-                <Text style={styles.propertyStatText}>{property.photos_count ?? property.photos?.length ?? 0}</Text>
+                <Text style={styles.propertyStatText}>
+                  {property.photos_count ?? property.photos?.length ?? 0}
+                </Text>
               </View>
             </View>
           </View>
@@ -861,6 +883,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandSoft,
   },
   emptyTitle: { color: colors.text, fontSize: 17, fontWeight: '900' },
-  emptyDescription: { color: colors.textMuted, fontSize: 12, lineHeight: 18, textAlign: 'center' },
-  pressed: { opacity: 0.70, transform: [{ scale: 0.98 }] },
+  emptyDescription: {
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
+  pressed: { opacity: 0.7, transform: [{ scale: 0.98 }] },
 });
