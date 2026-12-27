@@ -134,7 +134,7 @@ export function ListingList({
               disabled={query.isFetching}
               onPress={() => void query.fetchNextPage()}
             />
-          ) : null
+          ) : undefined
         }
       />
     </Screen>
