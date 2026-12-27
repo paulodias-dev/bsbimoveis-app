@@ -35,6 +35,8 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!isDisabled, busy: loading }}
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.base,
@@ -113,6 +115,8 @@ const styles = StyleSheet.create({
     opacity: 0.52,
   },
   label: {
+    flexShrink: 1,
+    textAlign: 'center',
     color: colors.white,
     fontSize: 15,
     fontWeight: '700',

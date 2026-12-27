@@ -1,14 +1,11 @@
 import { isRunningInExpoGo } from 'expo';
 import { env } from '@/config/env';
-import {
-  isGoogleNativeConfigured,
-  isGoogleNativeMode,
-} from '@/features/auth/googleAuthConfig';
+import { isGoogleNativeConfigured, isGoogleNativeMode } from '@/features/auth/googleAuthConfig';
 
 let configured = false;
-let googleSignInModulePromise:
-  | Promise<typeof import('@react-native-google-signin/google-signin')>
-  | null = null;
+let googleSignInModulePromise: Promise<
+  typeof import('@react-native-google-signin/google-signin')
+> | null = null;
 
 async function getGoogleSignInModule() {
   if (!isGoogleNativeMode()) {
@@ -18,9 +15,7 @@ async function getGoogleSignInModule() {
   }
 
   if (isRunningInExpoGo()) {
-    throw new Error(
-      'O login com Google nao funciona no Expo Go. Use um Development Build.',
-    );
+    throw new Error('O login com Google nao funciona no Expo Go. Use um Development Build.');
   }
 
   googleSignInModulePromise ??= import('@react-native-google-signin/google-signin');
@@ -66,7 +61,7 @@ export async function requestGoogleAccessToken(): Promise<string> {
 }
 
 export async function signOutGoogle(): Promise<void> {
-  if (isRunningInExpoGo() || !isGoogleNativeMode()) {
+  if (!configured || isRunningInExpoGo() || !isGoogleNativeMode()) {
     return;
   }
 

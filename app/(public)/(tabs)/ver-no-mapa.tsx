@@ -1,3 +1,7 @@
+import { Platform } from 'react-native';
+import { env } from '@/config/env';
+import { isRunningInExpoGo } from 'expo';
+import { StateView } from '@/components/ui/StateView';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, Text, View } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
@@ -231,5 +235,19 @@ function MapResults({ filters }: { filters: Filters }) {
 }
 export default function MapScreen() {
   const filters = useSearch((s) => s.filters);
+  if (
+    Platform.OS === 'web' ||
+    (Platform.OS === 'android' && !env.mapsAndroidKey && !isRunningInExpoGo())
+  )
+    return (
+      <Screen>
+        <StateView
+          title="Mapa indisponível neste ambiente"
+          description="Consulte os mesmos imóveis e filtros em lista."
+          actionLabel="Ver imóveis"
+          onAction={() => router.navigate('/buscar')}
+        />
+      </Screen>
+    );
   return <MapResults key={JSON.stringify(filters)} filters={filters} />;
 }

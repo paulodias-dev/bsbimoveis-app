@@ -31,7 +31,11 @@ export function isGoogleAuthDisabledMode(): boolean {
 }
 
 export function isGoogleNativeConfigured(): boolean {
-  return Boolean(env.googleWebClientId || env.googleIosClientId);
+  if (Platform.OS === 'web') return false;
+  return Boolean(
+    env.googleWebClientId &&
+    (Platform.OS !== 'ios' || (env.googleIosClientId && env.googleIosScheme)),
+  );
 }
 
 export function isGoogleAuthSessionConfigured(): boolean {
@@ -56,18 +60,18 @@ export function getGoogleAuthNotice(): string | null {
 
   if (isGoogleNativeMode()) {
     if (isRunningInExpoGo()) {
-      return 'O SDK nativo do Google nao funciona no Expo Go. Use Development Build ou desative o Google no .env.';
+      return 'O SDK nativo do Google não funciona no Expo Go. Use Development Build ou desative o Google no .env.';
     }
 
     if (!isGoogleNativeConfigured()) {
-      return 'Configure EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID e, no iOS, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID para usar o SDK nativo.';
+      return 'Configure EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID e, no iOS, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID e EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME para usar o SDK nativo.';
     }
 
     return null;
   }
 
   if (isRunningInExpoGo()) {
-    return 'O Expo Go nao suporta testes locais de OAuth com AuthSession. Use Development Build ou desative o Google no .env.';
+    return 'O Expo Go não suporta testes locais de OAuth com AuthSession. Use Development Build ou desative o Google no .env.';
   }
 
   if (!isGoogleAuthSessionConfigured()) {

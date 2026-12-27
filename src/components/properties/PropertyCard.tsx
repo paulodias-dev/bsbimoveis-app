@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Actions } from '@/features/discovery/Actions';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Property } from '@/types/api';
@@ -11,6 +12,7 @@ interface PropertyCardProps {
 }
 
 export function PropertyCard({ property, onPress, discovery = true }: PropertyCardProps) {
+  const [failed, setFailed] = useState<string>();
   const imageUrl = property.cover_photo?.url ?? property.photos?.[0]?.url ?? null;
 
   return (
@@ -20,14 +22,40 @@ export function PropertyCard({ property, onPress, discovery = true }: PropertyCa
         onPress={onPress}
         style={({ pressed }) => [pressed && styles.pressed]}
       >
-        {imageUrl ? (
-          <Image source={{ uri: imageUrl }} style={styles.image} resizeMode="cover" />
+        {imageUrl && imageUrl !== failed ? (
+          <Image
+            accessibilityLabel={property.title}
+            onError={() => setFailed(imageUrl)}
+            source={{ uri: imageUrl }}
+            style={styles.image}
+            resizeMode="cover"
+          />
         ) : (
           <View style={[styles.image, styles.imageFallback]}>
-            <Text style={styles.imageFallbackText}>Sem foto</Text>
+            <Text style={styles.imageFallbackText}>
+              {imageUrl ? 'Foto indisponível' : 'Sem foto'}
+            </Text>
           </View>
         )}
 
+        {property.is_featured && (
+          <Text
+            style={{
+              position: 'absolute',
+              top: 12,
+              left: 12,
+              backgroundColor: '#182741',
+              color: 'white',
+              fontWeight: '800',
+              fontSize: 12,
+              paddingVertical: 6,
+              paddingHorizontal: 12,
+              borderRadius: 16,
+            }}
+          >
+            Destaque
+          </Text>
+        )}
         <View style={styles.body}>
           <View style={styles.topline}>
             <Text style={styles.badge}>{purposeLabel(property.purpose)}</Text>

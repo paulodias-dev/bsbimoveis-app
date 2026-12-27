@@ -4,6 +4,9 @@
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.mjs",
+    "release:check": "node scripts/release.cjs",
+    "verify": "npm run typecheck && npm test",
     "test:commerce": "node --experimental-strip-types --test tests/commerce.test.mjs",
     "test:portfolio": "node --experimental-strip-types --test tests/portfolio.test.mjs",
     "test:discovery": "node --experimental-strip-types --test tests/discovery.test.mjs",

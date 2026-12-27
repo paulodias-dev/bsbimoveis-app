@@ -15,13 +15,7 @@ interface PasswordFieldProps extends Omit<TextInputProps, 'secureTextEntry'> {
   hint?: string;
 }
 
-export function PasswordField({
-  label,
-  error,
-  hint,
-  style,
-  ...props
-}: PasswordFieldProps) {
+export function PasswordField({ label, error, hint, style, ...props }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
 
   return (
@@ -29,6 +23,8 @@ export function PasswordField({
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.field, error && styles.fieldError]}>
         <TextInput
+          accessibilityLabel={label}
+          accessibilityHint={error || hint}
           {...props}
           secureTextEntry={!visible}
           autoCapitalize="none"
@@ -46,7 +42,11 @@ export function PasswordField({
           <Text style={styles.toggleText}>{visible ? 'Ocultar' : 'Mostrar'}</Text>
         </Pressable>
       </View>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {error}
+        </Text>
+      ) : null}
       {!error && hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   );

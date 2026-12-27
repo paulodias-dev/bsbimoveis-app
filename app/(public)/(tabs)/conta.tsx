@@ -1,3 +1,4 @@
+import { Terms } from '@/features/auth/Terms';
 import { router } from 'expo-router';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
@@ -10,7 +11,8 @@ import { resolveAvatarUrl } from '@/features/profile/profileService';
 import { colors, spacing } from '@/theme/tokens';
 
 export default function AccountScreen() {
-  const { user, isAuthenticated, isBootstrapping, logout } = useAuth();
+  const { user, isAuthenticated, isBootstrapping, logout, sessionWarning, retrySession } =
+    useAuth();
 
   if (isBootstrapping) {
     return (
@@ -28,6 +30,17 @@ export default function AccountScreen() {
           title="Entre para anunciar e gerenciar imóveis"
           description="Acesse sua assinatura, favoritos e painel do anunciante."
         />
+        {sessionWarning && (
+          <Card style={{ gap: 10 }}>
+            <Text accessibilityRole="alert">{sessionWarning}</Text>
+            <Button label="Tentar recuperar sessão" onPress={retrySession} />
+            <Button
+              label="Esquecer sessão salva"
+              variant="secondary"
+              onPress={() => void logout()}
+            />
+          </Card>
+        )}
         <View style={styles.actions}>
           <Button label="Entrar" onPress={() => router.push('/entrar')} />
           <Button
@@ -36,6 +49,7 @@ export default function AccountScreen() {
             onPress={() => router.push('/cadastro')}
           />
         </View>
+        <Terms />
       </Screen>
     );
   }
@@ -50,6 +64,7 @@ export default function AccountScreen() {
         description="Sua sessão está protegida e sincronizada com a API do portal."
       />
 
+      {sessionWarning && <Text accessibilityRole="alert">{sessionWarning}</Text>}
       <Card>
         <View style={styles.profile}>
           <View style={styles.avatar}>
@@ -84,12 +99,9 @@ export default function AccountScreen() {
           variant="secondary"
           onPress={() => router.push('/painel/seguranca')}
         />
-        <Button
-          label="Sair da conta"
-          variant="secondary"
-          onPress={() => void logout()}
-        />
+        <Button label="Sair da conta" variant="secondary" onPress={() => void logout()} />
       </View>
+      <Terms />
     </Screen>
   );
 }

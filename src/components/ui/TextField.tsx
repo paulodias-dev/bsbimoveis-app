@@ -1,10 +1,4 @@
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type TextInputProps,
-} from 'react-native';
+import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { colors, radius, spacing } from '@/theme/tokens';
 
 interface TextFieldProps extends TextInputProps {
@@ -18,11 +12,17 @@ export function TextField({ label, error, hint, style, ...props }: TextFieldProp
     <View style={styles.wrapper}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
+        accessibilityLabel={label}
+        accessibilityHint={error || hint}
         placeholderTextColor={colors.textMuted}
         style={[styles.input, error && styles.inputError, style]}
         {...props}
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {error}
+        </Text>
+      ) : null}
       {!error && hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   );

@@ -1,13 +1,11 @@
+import { Terms, useTerms } from '@/features/auth/Terms';
+import { acceptedVersion } from '@/features/auth/account';
+import { PasswordField } from '@/components/ui/PasswordField';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { z } from 'zod';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -21,9 +19,16 @@ import { getErrorMessage } from '@/utils/format';
 const schema = z
   .object({
     name: z.string().trim().min(2, 'Informe seu nome.'),
-    email: z.string().email('Informe um e-mail válido.'),
+    email: z.string().trim().email('Informe um e-mail válido.'),
     password: z.string().min(8, 'A senha deve ter pelo menos 8 caracteres.'),
     passwordConfirmation: z.string(),
+    referral_code: z
+      .string()
+      .trim()
+      .refine(
+        (v) => !v || /^[a-zA-Z0-9 _-]{3,32}$/.test(v),
+        'Use de 3 a 32 caracteres válidos.',
+      ),
   })
   .refine((data) => data.password === data.passwordConfirmation, {
     path: ['passwordConfirmation'],
@@ -34,7 +39,10 @@ type FormValues = z.infer<typeof schema>;
 
 export default function RegisterScreen() {
   const { registerAccount } = useAuth();
-  const [termsAccepted, setTermsAccepted] = useState(false);
+  const { referral_code } = useLocalSearchParams<{ referral_code?: string }>();
+  const terms = useTerms();
+  const [accepted, setAccepted] = useState<number>();
+  const termsAccepted = acceptedVersion(terms.data?.version, accepted);
   const [message, setMessage] = useState<string | null>(null);
 
   const {
@@ -48,11 +56,12 @@ export default function RegisterScreen() {
       email: '',
       password: '',
       passwordConfirmation: '',
+      referral_code: typeof referral_code === 'string' ? referral_code : '',
     },
   });
 
   const submit = handleSubmit(async (values) => {
-    if (!termsAccepted) {
+    if (!termsAccepted || !accepted) {
       setMessage('Aceite os Termos de Uso para continuar.');
       return;
     }
@@ -65,10 +74,12 @@ export default function RegisterScreen() {
         email: values.email.trim(),
         password: values.password,
         terms_accepted: true,
-        document_version: 1,
+        document_version: accepted,
+        referral_code: values.referral_code || undefined,
       });
       router.replace('/painel');
     } catch (error) {
+      void terms.refetch();
       setMessage(getErrorMessage(error, 'Não foi possível criar sua conta.'));
     }
   });
@@ -118,12 +129,12 @@ export default function RegisterScreen() {
             control={control}
             name="password"
             render={({ field: { onChange, onBlur, value } }) => (
-              <TextField
+              <PasswordField
                 label="Senha"
                 value={value}
                 onBlur={onBlur}
                 onChangeText={onChange}
-                secureTextEntry
+                autoComplete="new-password"
                 error={errors.password?.message}
               />
             )}
@@ -133,28 +144,56 @@ export default function RegisterScreen() {
             control={control}
             name="passwordConfirmation"
             render={({ field: { onChange, onBlur, value } }) => (
-              <TextField
+              <PasswordField
                 label="Confirmar senha"
                 value={value}
                 onBlur={onBlur}
                 onChangeText={onChange}
-                secureTextEntry
+                autoComplete="new-password"
                 error={errors.passwordConfirmation?.message}
               />
             )}
           />
 
+          <Controller
+            control={control}
+            name="referral_code"
+            render={({ field: { value, onBlur, onChange } }) => (
+              <TextField
+                label="Cupom de indicação (opcional)"
+                autoCorrect={false}
+                maxLength={32}
+                autoCapitalize="characters"
+                onChangeText={onChange}
+                value={value}
+                onBlur={onBlur}
+                error={errors.referral_code?.message}
+              />
+            )}
+          />
+          <Terms />
+          {terms.isError ? (
+            <Button
+              variant="secondary"
+              label="Recarregar termos indisponíveis"
+              onPress={() => void terms.refetch()}
+            />
+          ) : terms.isLoading ? (
+            <Text>Consultando versão atual…</Text>
+          ) : null}
           <Pressable
+            disabled={!terms.data || terms.isError || terms.isFetching || isSubmitting}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: termsAccepted }}
-            onPress={() => setTermsAccepted((current) => !current)}
+            onPress={() => setAccepted(termsAccepted ? undefined : terms.data?.version)}
             style={styles.terms}
           >
             <View style={[styles.checkbox, termsAccepted && styles.checkboxChecked]}>
               {termsAccepted ? <Text style={styles.check}>✓</Text> : null}
             </View>
             <Text style={styles.termsText}>
-              Li e concordo com os Termos de Uso e a Política de Privacidade.
+              Li e concordo com os Termos de Uso
+              {terms.data ? ' · versão ' + terms.data.version : ''}.
             </Text>
           </Pressable>
 
@@ -163,6 +202,7 @@ export default function RegisterScreen() {
           <Button
             label={isSubmitting ? 'Criando conta...' : 'Criar conta'}
             loading={isSubmitting}
+            disabled={!termsAccepted || terms.isError || terms.isFetching}
             onPress={() => void submit()}
           />
         </View>

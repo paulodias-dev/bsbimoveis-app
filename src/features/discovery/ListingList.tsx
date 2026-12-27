@@ -75,31 +75,46 @@ export function ListingList({
       <CompareLink />
       <FlatList
         key={JSON.stringify(favorites ? null : [filters, bounds])}
+        initialNumToRender={4}
+        maxToRenderPerBatch={5}
+        windowSize={7}
+        keyboardShouldPersistTaps="handled"
         data={rows}
         keyExtractor={(p) => String(p.id)}
         contentContainerStyle={{ gap: 14, paddingBottom: 28 }}
         refreshing={query.isRefetching}
         onRefresh={() => void query.refetch()}
         ListHeaderComponent={
-          !favorites ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={{ flex: 1, color: colors.textMuted }}>{summary}</Text>
-              <SavedSearch />
-              {JSON.stringify(filters) !== JSON.stringify(emptyFilters) && (
-                <Chip label="Limpar" onPress={() => apply(emptyFilters)} />
-              )}
-            </View>
-          ) : panel && rows.length ? (
-            <Text style={{ color: colors.textMuted }}>
-              Dos {rows.length} carregados,{' '}
-              {rows.filter((p) => p.cover_photo || p.photos?.length).length} com fotos ·{' '}
-              {rows.reduce((n, p) => n + Number(p.views_count ?? 0), 0)} visualizações ·{' '}
-              {rows.filter((p) => p.is_published || p.publication_status === 'approved').length}{' '}
-              disponíveis
-            </Text>
-          ) : (
-            <SavedSearch manage />
-          )
+          <>
+            {query.isRefetchError && rows.length > 0 && (
+              <Chip
+                label="Dados antigos · Tentar atualizar"
+                onPress={() => void query.refetch()}
+              />
+            )}
+            {!favorites ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ flex: 1, color: colors.textMuted }}>{summary}</Text>
+                <SavedSearch />
+                {JSON.stringify(filters) !== JSON.stringify(emptyFilters) && (
+                  <Chip label="Limpar" onPress={() => apply(emptyFilters)} />
+                )}
+              </View>
+            ) : panel && rows.length ? (
+              <Text style={{ color: colors.textMuted }}>
+                Dos {rows.length} carregados,{' '}
+                {rows.filter((p) => p.cover_photo || p.photos?.length).length} com fotos ·{' '}
+                {rows.reduce((n, p) => n + Number(p.views_count ?? 0), 0)} visualizações ·{' '}
+                {
+                  rows.filter((p) => p.is_published || p.publication_status === 'approved')
+                    .length
+                }{' '}
+                disponíveis
+              </Text>
+            ) : (
+              <SavedSearch manage />
+            )}
+          </>
         }
         renderItem={({ item }) => (
           <PropertyCard

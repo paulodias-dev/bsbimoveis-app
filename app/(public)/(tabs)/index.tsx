@@ -65,7 +65,22 @@ export default function HomeScreen() {
         ),
       }}
     >
-      <Text style={{ ...heading, fontSize: 27 }}>BSB Imóveis</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Image
+          source={require('../../../assets/splash.png')}
+          style={{ width: 56, height: 56 }}
+          accessible={false}
+        />
+        <View style={{ flex: 1 }}>
+          <Text
+            accessibilityRole="header"
+            style={{ ...heading, fontSize: 25, color: '#182741' }}
+          >
+            BSB Imóveis
+          </Text>
+          <Text style={{ color: colors.textMuted }}>Encontre seu imóvel em todo o Brasil</Text>
+        </View>
+      </View>
       <SavedSearch manage />
       <View style={{ padding: 16, borderRadius: 22, gap: 14, backgroundColor: colors.surface }}>
         <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>

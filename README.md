@@ -2,6 +2,10 @@
 
 Aplicativo mobile multiplataforma do Portal BSB Imóveis, construído com React Native, Expo SDK 57 e Expo Router.
 
+## Validação e distribuição
+
+Consulte o [roteiro da Macroentrega 04](docs/macro-04-publicacao.md) para configurar privacidade, autenticação, mapas e perfis EAS. Rode `npm run verify` para conferir a tipagem e os testes. Rode `npm run release:check` com as variáveis de produção exportadas para validar a configuração das duas plataformas.
+
 ## Status desta entrega
 
 A aplicação já contém:
