@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Redirect, Stack } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { StateView } from '@/components/ui/StateView';
@@ -5,6 +6,10 @@ import { useAuth } from '@/features/auth/AuthProvider';
 
 export default function AccountLayout() {
   const { isAuthenticated, isBootstrapping } = useAuth();
+  const wasSignedIn = useRef(isAuthenticated);
+  useEffect(() => {
+    if (isAuthenticated) wasSignedIn.current = true;
+  }, [isAuthenticated]);
 
   if (isBootstrapping) {
     return (
@@ -15,7 +20,7 @@ export default function AccountLayout() {
   }
 
   if (!isAuthenticated) {
-    return <Redirect href="/entrar" />;
+    return <Redirect href={wasSignedIn.current ? '/' : '/entrar'} />;
   }
 
   return (
