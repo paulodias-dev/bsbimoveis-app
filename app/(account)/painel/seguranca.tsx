@@ -1,3 +1,4 @@
+import { DeleteRequest } from '@/features/auth/DeleteRequest';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -77,7 +78,8 @@ export default function SecurityScreen() {
       <Card style={styles.card}>
         <Text style={styles.title}>Alterar senha</Text>
         <Text style={styles.description}>
-          Use uma senha exclusiva. Os campos ficam ocultos por padrão e podem ser visualizados individualmente.
+          Use uma senha exclusiva. Os campos ficam ocultos por padrão e podem ser visualizados
+          individualmente.
         </Text>
         <Controller
           control={control}
@@ -131,6 +133,7 @@ export default function SecurityScreen() {
           onPress={() => void submit()}
         />
       </Card>
+      <DeleteRequest />
     </Screen>
   );
 }

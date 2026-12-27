@@ -1,3 +1,4 @@
+import { PasswordField } from '@/components/ui/PasswordField';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -22,7 +23,7 @@ import { colors, spacing } from '@/theme/tokens';
 import { getErrorMessage } from '@/utils/format';
 
 const schema = z.object({
-  email: z.string().email('Informe um e-mail válido.'),
+  email: z.string().trim().email('Informe um e-mail válido.'),
   password: z.string().min(6, 'Informe sua senha.'),
 });
 
@@ -54,7 +55,6 @@ export default function LoginScreen() {
     setMessage(null);
     try {
       await login(values.email, values.password);
-      router.replace('/painel');
     } catch (error) {
       setMessage(getErrorMessage(error, 'Não foi possível entrar na conta.'));
     }
@@ -63,7 +63,6 @@ export default function LoginScreen() {
   async function completeGoogleLogin(accessToken: string) {
     try {
       await socialLogin('google', accessToken);
-      router.replace('/painel');
     } catch (error) {
       setMessage(getErrorMessage(error, 'Não foi possível entrar com Google.'));
     }
@@ -98,33 +97,32 @@ export default function LoginScreen() {
 
       <Card>
         <View style={styles.form}>
-          {isGoogleAuthSessionMode() ? (
-            <GoogleAuthSessionButton
-              disabled={!googleEnabled}
-              loading={isGoogleSubmitting}
-              onAccessToken={completeGoogleLogin}
-              onLoadingChange={setIsGoogleSubmitting}
-              onMessageChange={setMessage}
-            />
-          ) : (
-            <Button
-              label={
-                isGoogleSubmitting ? 'Conectando ao Google...' : 'Entrar com Google'
-              }
-              variant="secondary"
-              disabled={!googleEnabled}
-              loading={isGoogleSubmitting}
-              onPress={() => void handleGoogleLogin()}
-            />
+          {googleEnabled && (
+            <>
+              {isGoogleAuthSessionMode() ? (
+                <GoogleAuthSessionButton
+                  disabled={isSubmitting || isGoogleSubmitting}
+                  loading={isGoogleSubmitting}
+                  onAccessToken={completeGoogleLogin}
+                  onLoadingChange={setIsGoogleSubmitting}
+                  onMessageChange={setMessage}
+                />
+              ) : (
+                <Button
+                  label={isGoogleSubmitting ? 'Conectando ao Google...' : 'Entrar com Google'}
+                  variant="secondary"
+                  disabled={isSubmitting || isGoogleSubmitting}
+                  loading={isGoogleSubmitting}
+                  onPress={() => void handleGoogleLogin()}
+                />
+              )}
+
+              <Text style={styles.divider}>ou continue com e-mail</Text>
+            </>
           )}
-
-          {googleNotice ? (
-            <Text style={styles.configurationNotice}>
-              {googleNotice}
-            </Text>
+          {__DEV__ && googleNotice ? (
+            <Text style={styles.configurationNotice}>{googleNotice}</Text>
           ) : null}
-
-          <Text style={styles.divider}>ou continue com e-mail</Text>
 
           <Controller
             control={control}
@@ -147,12 +145,15 @@ export default function LoginScreen() {
             control={control}
             name="password"
             render={({ field: { onChange, onBlur, value } }) => (
-              <TextField
+              <PasswordField
                 label="Senha"
                 value={value}
                 onBlur={onBlur}
                 onChangeText={onChange}
-                secureTextEntry
+                returnKeyType="go"
+                onSubmitEditing={() => {
+                  if (!isGoogleSubmitting && !isSubmitting) void submit();
+                }}
                 autoComplete="current-password"
                 error={errors.password?.message}
               />
@@ -164,6 +165,7 @@ export default function LoginScreen() {
           <Button
             label={isSubmitting ? 'Entrando...' : 'Entrar'}
             loading={isSubmitting}
+            disabled={isGoogleSubmitting}
             onPress={() => void submit()}
           />
 

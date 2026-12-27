@@ -27,22 +27,33 @@ export function Screen({
 }: ScreenProps) {
   const pathname = usePathname();
   const isPanel = pathname.startsWith('/painel');
-  const edges: Edge[] = isPanel ? ['left', 'right'] : ['top', 'left', 'right'];
+  const edges: Edge[] = isPanel
+    ? ['left', 'right']
+    : pathname.startsWith('/imoveis/') ||
+        ['/entrar', '/cadastro', '/recuperar-senha', '/comparar'].includes(pathname)
+      ? ['bottom', 'left', 'right']
+      : ['top', 'left', 'right'];
 
   const content = (
-    <View style={[styles.content, isPanel && styles.panelContent, contentStyle]}>
+    <View
+      style={[
+        styles.content,
+        !scroll && { flex: 1 },
+        isPanel && styles.panelContent,
+        contentStyle,
+      ]}
+    >
       {header}
       {children}
     </View>
   );
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, isPanel && styles.panelSafeArea]}
-      edges={edges}
-    >
+    <SafeAreaView style={[styles.safeArea, isPanel && styles.panelSafeArea]} edges={edges}>
       {scroll ? (
         <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
@@ -69,7 +80,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   content: {
-    flex: 1,
+    flexGrow: 1,
     width: '100%',
     maxWidth: 960,
     alignSelf: 'center',

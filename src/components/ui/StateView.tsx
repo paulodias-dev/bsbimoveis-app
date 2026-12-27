@@ -18,7 +18,11 @@ export function StateView({
   onAction,
 }: StateViewProps) {
   return (
-    <View style={styles.container}>
+    <View
+      accessibilityLiveRegion="polite"
+      accessibilityState={{ busy: loading }}
+      style={styles.container}
+    >
       {loading ? <ActivityIndicator size="large" color={colors.brand} /> : null}
       <Text style={styles.title}>{title}</Text>
       {description ? <Text style={styles.description}>{description}</Text> : null}

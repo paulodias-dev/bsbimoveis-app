@@ -1,9 +1,12 @@
+import { Gallery } from '@/components/properties/Gallery';
+import { ApiRequestError } from '@/types/api';
+import { useScope } from '@/features/discovery/queries';
 import { Actions, CompareLink } from '@/features/discovery/Actions';
 import { useListing } from '@/features/discovery/queries';
 import { Contact } from '@/features/commerce/Contact';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { Image, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Share, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
@@ -16,6 +19,7 @@ import { propertyLocation, propertyPrice, purposeLabel } from '@/utils/format';
 
 export default function PropertyDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const owner = useScope();
   const propertyId = Number(id);
   const propertyQuery = useListing(propertyId);
   const property = propertyQuery.data?.data;
@@ -37,7 +41,23 @@ export default function PropertyDetailsScreen() {
     );
   }
 
-  if (propertyQuery.error || !property) {
+  if (
+    propertyQuery.error &&
+    !property &&
+    !(propertyQuery.error instanceof ApiRequestError && propertyQuery.error.status === 404)
+  ) {
+    return (
+      <Screen>
+        <StateView
+          title="Não foi possível carregar o imóvel"
+          description={propertyQuery.error.message}
+          actionLabel="Tentar novamente"
+          onAction={() => void propertyQuery.refetch()}
+        />
+      </Screen>
+    );
+  }
+  if (!property) {
     return (
       <Screen>
         <StateView
@@ -52,6 +72,13 @@ export default function PropertyDetailsScreen() {
 
   return (
     <Screen>
+      {propertyQuery.isRefetchError && (
+        <Button
+          variant="secondary"
+          label="Dados antigos · Tentar atualizar"
+          onPress={() => void propertyQuery.refetch()}
+        />
+      )}
       <View style={styles.header}>
         <Text style={styles.badge}>{purposeLabel(property.purpose)}</Text>
         <Text style={styles.title}>{property.title}</Text>
@@ -61,23 +88,7 @@ export default function PropertyDetailsScreen() {
         <Text style={styles.price}>{propertyPrice(property)}</Text>
       </View>
 
-      {photos.length > 0 ? (
-        <ScrollView
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          style={styles.gallery}
-        >
-          {photos.map((photo) => (
-            <Image key={photo.id} source={{ uri: photo.url }} style={styles.photo} />
-          ))}
-        </ScrollView>
-      ) : (
-        <View style={[styles.photo, styles.photoFallback]}>
-          <Text style={styles.photoFallbackText}>Foto indisponível</Text>
-        </View>
-      )}
-
+      <Gallery key={property.id} photos={photos} />
       <View style={styles.actions}>
         <Actions property={property} />
         <CompareLink />
@@ -88,11 +99,11 @@ export default function PropertyDetailsScreen() {
             void Share.share({
               title: property.title,
               message: `${property.title}\n${env.frontendUrl}/imoveis/${property.id}`,
-            })
+            }).catch(() => Alert.alert('Não foi possível compartilhar o anúncio.'))
           }
         />
         <Contact
-          key={property.id}
+          key={owner + '-' + property.id}
           id={property.id}
           title={property.title}
           advertiser={property.user_id}
@@ -172,24 +183,6 @@ const styles = StyleSheet.create({
     color: colors.brandDark,
     fontSize: 24,
     fontWeight: '900',
-  },
-  gallery: {
-    marginHorizontal: -spacing.lg,
-  },
-  photo: {
-    width: 390,
-    height: 270,
-    backgroundColor: colors.surfaceAlt,
-  },
-  photoFallback: {
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.md,
-  },
-  photoFallbackText: {
-    color: colors.textMuted,
-    fontWeight: '700',
   },
   actions: {
     gap: spacing.sm,

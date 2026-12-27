@@ -15,17 +15,16 @@ function normalizeGoogleAuthMode(value: string | undefined): GoogleAuthMode {
 }
 
 export const env = {
+  privacyUrl: process.env.EXPO_PUBLIC_PRIVACY_URL?.trim() || '',
+  googleIosScheme: process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME?.trim() || '',
+  mapsAndroidKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_API_KEY?.trim() || '',
   apiBaseUrl: normalizeUrl(
     process.env.EXPO_PUBLIC_API_BASE_URL,
     'https://host.bsbimoveis.com.br/api',
   ),
-  frontendUrl: normalizeUrl(
-    process.env.EXPO_PUBLIC_FRONTEND_URL,
-    'https://bsbimoveis.com.br',
-  ),
+  frontendUrl: normalizeUrl(process.env.EXPO_PUBLIC_FRONTEND_URL, 'https://bsbimoveis.com.br'),
   googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() || '',
-  googleAndroidClientId:
-    process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID?.trim() || '',
+  googleAndroidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID?.trim() || '',
   googleIosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() || '',
   googleAuthMode: normalizeGoogleAuthMode(process.env.EXPO_PUBLIC_GOOGLE_AUTH_MODE),
 };

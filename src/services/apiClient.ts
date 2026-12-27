@@ -8,9 +8,11 @@ interface RequestOptions {
   signal?: AbortSignal;
   idempotencyKey?: string;
   skipAuthRefresh?: boolean;
+  timeoutMs?: number;
 }
 
 interface AuthBridge {
+  generation?: () => number;
   getAccessToken?: () => string | null;
   refreshAccessToken?: () => Promise<string | null>;
   clearAuth?: () => void | Promise<void>;
@@ -23,7 +25,8 @@ export function configureApiClient(bridge: AuthBridge): void {
 }
 
 function resolveUrl(endpoint: string): string {
-  if (/^https?:\/\//i.test(endpoint)) return endpoint;
+  if (/^https?:\/\//i.test(endpoint))
+    throw new ApiRequestError('Endereço de API inválido.', 400);
   return `${env.apiBaseUrl}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 }
 
@@ -35,11 +38,29 @@ async function parseBody<T>(response: Response): Promise<T | null> {
   try {
     return JSON.parse(raw) as T;
   } catch {
+    if (response.ok) throw new ApiRequestError('Resposta inválida do servidor.', 502);
     return null;
   }
 }
 
 function toError(response: Response, payload: ApiErrorPayload | null): ApiRequestError {
+  if (response.status === 422 && payload) {
+    const fields =
+      (payload as ApiErrorPayload & { errors?: Record<string, unknown> }).errors ??
+      payload.error?.details;
+    const first = Object.values(fields ?? {}).find(
+      (v) => Array.isArray(v) && typeof v[0] === 'string',
+    );
+    if (Array.isArray(first))
+      return new ApiRequestError(first[0], 422, payload.error?.type, fields);
+  }
+  if (response.status === 429)
+    return new ApiRequestError('Muitas tentativas. Aguarde um momento e tente de novo.', 429);
+  if (response.status >= 500)
+    return new ApiRequestError(
+      'Serviço temporariamente indisponível. Tente novamente.',
+      response.status,
+    );
   const fallback =
     response.status === 401
       ? 'Sua sessão expirou. Entre novamente para continuar.'
@@ -52,7 +73,7 @@ function toError(response: Response, payload: ApiErrorPayload | null): ApiReques
             : 'Não foi possível concluir a solicitação.';
 
   return new ApiRequestError(
-    payload?.message?.trim() || fallback,
+    (typeof payload?.message === 'string' && payload.message.trim()) || fallback,
     response.status,
     payload?.error?.type,
     payload?.error?.details,
@@ -90,30 +111,60 @@ async function request<T>(
     }
   }
 
-  const response = await fetch(resolveUrl(endpoint), init);
-
-  if (
-    response.status === 401 &&
-    shouldUseAuth &&
-    !options.skipAuthRefresh &&
-    !didRetry &&
-    authBridge.refreshAccessToken
-  ) {
-    const nextToken = await authBridge.refreshAccessToken();
-
-    if (nextToken) {
-      return request<T>(method, endpoint, options, true);
-    }
-
-    await authBridge.clearAuth?.();
+  const generation = authBridge.generation?.();
+  function checkSession() {
+    if (shouldUseAuth && generation !== authBridge.generation?.())
+      throw new ApiRequestError(
+        'A conta mudou. Abra a tela novamente.',
+        401,
+        'session_changed',
+      );
+    if (options.signal?.aborted)
+      throw Object.assign(new Error('Operação cancelada.'), { name: 'AbortError' });
   }
-
-  const payload = await parseBody<ApiErrorPayload | T>(response);
+  checkSession();
+  const timeout = options.timeoutMs ?? (init.body instanceof FormData ? 120000 : 25000);
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  options.signal?.addEventListener('abort', cancel);
+  const timer = setTimeout(cancel, timeout);
+  let response: Response;
+  let payload: ApiErrorPayload | T | null;
+  try {
+    response = await fetch(resolveUrl(endpoint), { ...init, signal: controller.signal });
+    payload = await parseBody<ApiErrorPayload | T>(response);
+  } catch (e) {
+    checkSession();
+    if (e instanceof ApiRequestError) throw e;
+    throw new ApiRequestError(
+      controller.signal.aborted
+        ? 'O servidor demorou a responder. Verifique a conexão.'
+        : 'Sem conexão com o servidor. Verifique sua internet.',
+      0,
+      controller.signal.aborted ? 'timeout' : 'network',
+    );
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', cancel);
+  }
+  checkSession();
+  if (response.status === 401 && token && !options.skipAuthRefresh) {
+    const current = authBridge.getAccessToken?.();
+    if (!didRetry) {
+      const next = current !== token ? current : await authBridge.refreshAccessToken?.();
+      checkSession();
+      if (next && next === authBridge.getAccessToken?.())
+        return request<T>(method, endpoint, options, true);
+    }
+    if (token === authBridge.getAccessToken?.()) await authBridge.clearAuth?.();
+  }
 
   if (!response.ok) {
     throw toError(response, payload as ApiErrorPayload | null);
   }
 
+  if (payload === null && method === 'GET')
+    throw new ApiRequestError('Resposta vazia do servidor.', 502);
   return (payload as T) ?? (undefined as T);
 }
 

@@ -17,7 +17,7 @@ export async function readSecureSession<T>(): Promise<T | null> {
   }
 }
 
-export async function writeSecureSession(value: unknown | null): Promise<void> {
+async function writeSession(value: unknown | null): Promise<void> {
   if (value === null) {
     if (Platform.OS === 'web') {
       await AsyncStorage.removeItem(STORAGE_KEY);
@@ -36,4 +36,12 @@ export async function writeSecureSession(value: unknown | null): Promise<void> {
       keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
     });
   }
+}
+
+// A remoção da sessão deve ficar depois de qualquer gravação já iniciada.
+let queue = Promise.resolve();
+export function writeSecureSession(value: unknown | null) {
+  const pending = queue.then(() => writeSession(value));
+  queue = pending.catch(() => undefined);
+  return pending;
 }
