@@ -1,18 +1,12 @@
 import { create } from 'zustand';
 import { apiClient } from '@/services/apiClient';
-import type {
-  PaginatedResponse,
-  Property,
-  ResourceResponse,
-  Subscription,
-} from '@/types/api';
+import type { PaginatedResponse, Property, ResourceResponse, Subscription } from '@/types/api';
 
 interface PainelState {
   isLoading: boolean;
   hasHydrated: boolean;
   error: string | null;
   properties: Property[];
-  favorites: Property[];
   subscription: Subscription | null;
   hydrate: (force?: boolean) => Promise<void>;
   refreshProperties: () => Promise<void>;
@@ -24,7 +18,6 @@ export const usePainelStore = create<PainelState>((set, get) => ({
   hasHydrated: false,
   error: null,
   properties: [],
-  favorites: [],
   subscription: null,
 
   hydrate: async (force = false) => {
@@ -34,15 +27,13 @@ export const usePainelStore = create<PainelState>((set, get) => ({
     set({ isLoading: true, error: null });
 
     try {
-      const [properties, favorites, subscription] = await Promise.all([
+      const [properties, subscription] = await Promise.all([
         apiClient.get<PaginatedResponse<Property>>('/me/properties?per_page=100'),
-        apiClient.get<PaginatedResponse<Property>>('/me/favorites?per_page=100'),
         apiClient.get<ResourceResponse<Subscription | null>>('/subscription'),
       ]);
 
       set({
         properties: properties.data ?? [],
-        favorites: favorites.data ?? [],
         subscription: subscription.data ?? null,
         isLoading: false,
         hasHydrated: true,
@@ -69,7 +60,6 @@ export const usePainelStore = create<PainelState>((set, get) => ({
       hasHydrated: false,
       error: null,
       properties: [],
-      favorites: [],
       subscription: null,
     }),
 }));

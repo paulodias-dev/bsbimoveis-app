@@ -1,54 +1,57 @@
+import { Actions } from '@/features/discovery/Actions';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Property } from '@/types/api';
 import { colors, radius, spacing } from '@/theme/tokens';
-import {
-  propertyLocation,
-  propertyPrice,
-  purposeLabel,
-} from '@/utils/format';
+import { propertyLocation, propertyPrice, purposeLabel } from '@/utils/format';
 
 interface PropertyCardProps {
+  discovery?: boolean;
   property: Property;
   onPress: () => void;
 }
 
-export function PropertyCard({ property, onPress }: PropertyCardProps) {
+export function PropertyCard({ property, onPress, discovery = true }: PropertyCardProps) {
   const imageUrl = property.cover_photo?.url ?? property.photos?.[0]?.url ?? null;
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-    >
-      {imageUrl ? (
-        <Image source={{ uri: imageUrl }} style={styles.image} resizeMode="cover" />
-      ) : (
-        <View style={[styles.image, styles.imageFallback]}>
-          <Text style={styles.imageFallbackText}>Sem foto</Text>
-        </View>
-      )}
+    <View style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onPress}
+        style={({ pressed }) => [pressed && styles.pressed]}
+      >
+        {imageUrl ? (
+          <Image source={{ uri: imageUrl }} style={styles.image} resizeMode="cover" />
+        ) : (
+          <View style={[styles.image, styles.imageFallback]}>
+            <Text style={styles.imageFallbackText}>Sem foto</Text>
+          </View>
+        )}
 
-      <View style={styles.body}>
-        <View style={styles.topline}>
-          <Text style={styles.badge}>{purposeLabel(property.purpose)}</Text>
-          <Text style={styles.price}>{propertyPrice(property)}</Text>
-        </View>
+        <View style={styles.body}>
+          <View style={styles.topline}>
+            <Text style={styles.badge}>{purposeLabel(property.purpose)}</Text>
+            <Text style={styles.price}>{propertyPrice(property)}</Text>
+          </View>
 
-        <Text numberOfLines={2} style={styles.title}>
-          {property.title}
-        </Text>
-        <Text numberOfLines={1} style={styles.location}>
-          {propertyLocation(property) || 'Localização não informada'}
-        </Text>
+          <Text numberOfLines={2} style={styles.title}>
+            {property.title}
+          </Text>
+          <Text numberOfLines={1} style={styles.location}>
+            {propertyLocation(property) || 'Localização não informada'}
+          </Text>
 
-        <View style={styles.specs}>
-          <Text style={styles.spec}>{property.bedrooms ?? 0} quartos</Text>
-          <Text style={styles.spec}>{property.bathrooms ?? 0} banheiros</Text>
-          <Text style={styles.spec}>{property.area_useful ?? property.area_total ?? 0} m²</Text>
+          <View style={styles.specs}>
+            <Text style={styles.spec}>{property.bedrooms ?? '—'} quartos</Text>
+            <Text style={styles.spec}>{property.bathrooms ?? '—'} banheiros</Text>
+            <Text style={styles.spec}>
+              {property.area_useful ?? property.area_total ?? '—'} m²
+            </Text>
+          </View>
         </View>
-      </View>
-    </Pressable>
+      </Pressable>
+      {discovery && <Actions property={property} />}
+    </View>
   );
 }
 
@@ -81,6 +84,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   topline: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

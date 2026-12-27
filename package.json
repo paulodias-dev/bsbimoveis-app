@@ -4,6 +4,7 @@
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
+    "test:discovery": "node --experimental-strip-types --test tests/discovery.test.mjs",
     "start": "expo start",
     "start:dev-client": "expo start --dev-client",
     "start:go": "expo start --go",

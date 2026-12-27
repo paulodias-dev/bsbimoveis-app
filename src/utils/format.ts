@@ -12,7 +12,9 @@ export function formatCurrency(value: number | null | undefined): string {
   }).format(Number(value));
 }
 
-export function propertyPrice(property: Property): string {
+export function propertyPrice(
+  property: Pick<Property, 'purpose' | 'price_rent' | 'price_sale' | 'price_seasonal_daily'>,
+): string {
   if (property.purpose === 'rent') {
     return `${formatCurrency(property.price_rent)}/mês`;
   }
@@ -25,9 +27,7 @@ export function propertyPrice(property: Property): string {
 }
 
 export function propertyLocation(property: Property): string {
-  return [property.neighborhood, property.city, property.state]
-    .filter(Boolean)
-    .join(', ');
+  return [property.neighborhood, property.city, property.state].filter(Boolean).join(', ');
 }
 
 export function purposeLabel(purpose: Property['purpose']): string {

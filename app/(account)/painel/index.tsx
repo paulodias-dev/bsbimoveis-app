@@ -1,3 +1,4 @@
+import { useListings } from '@/features/discovery/queries';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -46,12 +47,12 @@ function propertyStatus(property: Property): { label: string; tone: 'success' | 
 
 export default function DashboardScreen() {
   const { user } = useAuth();
+  const { data: saved, refetch: refreshSaved } = useListings('favorites');
   const {
     hydrate,
     isLoading,
     error,
     properties,
-    favorites,
     subscription,
   } = usePainelStore();
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -63,11 +64,11 @@ export default function DashboardScreen() {
   const refresh = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      await hydrate(true);
+      await Promise.all([hydrate(true), refreshSaved()]);
     } finally {
       setIsRefreshing(false);
     }
-  }, [hydrate]);
+  }, [hydrate, refreshSaved]);
 
   const summary = useMemo(() => {
     const published = properties.filter(
@@ -219,7 +220,7 @@ export default function DashboardScreen() {
         <MetricCard
           icon="heart-outline"
           label="Favoritos"
-          value={favorites.length}
+          value={saved?.pages[0]?.meta.total ?? 0}
           caption={`${summary.favoriteSignals} sinais recebidos`}
           accent="#E31B54"
         />
