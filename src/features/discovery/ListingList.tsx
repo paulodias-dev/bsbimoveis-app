@@ -1,3 +1,4 @@
+import { SavedSearch } from '@/features/commerce/SavedSearch';
 import { router } from 'expo-router';
 import { FlatList, Text, View } from 'react-native';
 import { PropertyCard } from '@/components/properties/PropertyCard';
@@ -83,6 +84,7 @@ export function ListingList({
           !favorites ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={{ flex: 1, color: colors.textMuted }}>{summary}</Text>
+              <SavedSearch />
               {JSON.stringify(filters) !== JSON.stringify(emptyFilters) && (
                 <Chip label="Limpar" onPress={() => apply(emptyFilters)} />
               )}
@@ -95,7 +97,9 @@ export function ListingList({
               {rows.filter((p) => p.is_published || p.publication_status === 'approved').length}{' '}
               disponíveis
             </Text>
-          ) : null
+          ) : (
+            <SavedSearch manage />
+          )
         }
         renderItem={({ item }) => (
           <PropertyCard

@@ -4,6 +4,7 @@
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
+    "test:commerce": "node --experimental-strip-types --test tests/commerce.test.mjs",
     "test:portfolio": "node --experimental-strip-types --test tests/portfolio.test.mjs",
     "test:discovery": "node --experimental-strip-types --test tests/discovery.test.mjs",
     "start": "expo start",

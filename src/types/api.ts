@@ -68,6 +68,8 @@ export interface PropertyAdvertiser {
 }
 
 export interface Property {
+  is_featured?: boolean;
+  featured_until?: string | null;
   id: number;
   user_id: number;
   user?: PropertyAdvertiser | null;

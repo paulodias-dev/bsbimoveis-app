@@ -3,7 +3,7 @@ import { Image, Linking, Share, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { colors, radius, spacing } from '@/theme/tokens';
-import { formatCurrency } from '@/utils/format';
+import { money as formatCurrency, ticket } from '@/features/commerce/model';
 import type { PaymentResponse } from './subscriptionService';
 
 interface PixPaymentResultProps {
@@ -31,7 +31,7 @@ export function PixPaymentResult({ payment, onFeedback }: PixPaymentResultProps)
     try {
       await Share.share({
         title: 'Pagamento PIX BSB Imóveis',
-        message: `Código PIX para pagamento do plano:\n\n${pixCode}`,
+        message: `Código PIX para pagamento:\n\n${pixCode}`,
       });
     } catch {
       onFeedback('Não foi possível compartilhar o código PIX.', 'error');
@@ -39,7 +39,7 @@ export function PixPaymentResult({ payment, onFeedback }: PixPaymentResultProps)
   }
 
   async function openTicket() {
-    const url = payment.pix.ticket_url;
+    const url = ticket(payment.pix.ticket_url);
     if (!url) return;
     const supported = await Linking.canOpenURL(url);
     if (!supported) {
@@ -57,7 +57,7 @@ export function PixPaymentResult({ payment, onFeedback }: PixPaymentResultProps)
           <Text style={styles.title}>{formatCurrency(payment.amount)}</Text>
         </View>
         <View style={styles.statusBadge}>
-          <Text style={styles.statusText}>{payment.status.toUpperCase()}</Text>
+          <Text style={styles.statusText}>{'PENDENTE'}</Text>
         </View>
       </View>
 
@@ -84,7 +84,7 @@ export function PixPaymentResult({ payment, onFeedback }: PixPaymentResultProps)
         <Button
           label="Copiar código"
           disabled={!pixCode}
-          onPress={() => void copyCode()}
+          onPress={() => void copyCode().catch(() => onFeedback('Falha ao copiar.', 'error'))}
           style={styles.action}
         />
         <Button
@@ -95,8 +95,14 @@ export function PixPaymentResult({ payment, onFeedback }: PixPaymentResultProps)
           style={styles.action}
         />
       </View>
-      {payment.pix.ticket_url ? (
-        <Button label="Abrir página do pagamento" variant="secondary" onPress={() => void openTicket()} />
+      {ticket(payment.pix.ticket_url) ? (
+        <Button
+          label="Abrir página do pagamento"
+          variant="secondary"
+          onPress={() =>
+            void openTicket().catch(() => onFeedback('Falha ao abrir o pagamento.', 'error'))
+          }
+        />
       ) : null}
       <Text style={styles.order}>Pedido #{payment.order_id}</Text>
     </Card>

@@ -1,111 +1,141 @@
-import { router } from 'expo-router';
-import { useEffect, useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { PageHeader } from '@/components/ui/PageHeader';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Alert, FlatList, Linking, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
+import { Card } from '@/components/ui/Card';
+import { TextField } from '@/components/ui/TextField';
 import { StateView } from '@/components/ui/StateView';
-import { usePainelStore } from '@/stores/usePainelStore';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { Chip } from '@/features/discovery/Filters';
+import { useScope } from '@/features/discovery/queries';
+import { apiClient } from '@/services/apiClient';
+import { colors } from '@/theme/tokens';
+import { filterLeads, phoneBR, readPayload } from '@/features/commerce/model';
+import { useLeads } from '@/features/commerce/queries';
 
 export default function MessagesScreen() {
-  const { properties, isLoading, hydrate } = usePainelStore();
-
-  useEffect(() => {
-    void hydrate();
-  }, [hydrate]);
-
-  const entries = useMemo(
-    () =>
-      [...properties]
-        .filter((property) => (property.views_count ?? 0) > 0)
-        .sort((left, right) => (right.views_count ?? 0) - (left.views_count ?? 0))
-        .slice(0, 6),
-    [properties],
-  );
-
-  if (isLoading && properties.length === 0) {
-    return (
-      <Screen>
-        <StateView title="Carregando oportunidades..." loading />
-      </Screen>
-    );
-  }
-
+  const owner = useScope();
+  const { property } = useLocalSearchParams<{ property?: string }>();
+  return <Inbox key={owner + '-' + property} owner={owner} property={Number(property) || 0} />;
+}
+function Inbox({ owner, property }: { owner: number | null; property: number }) {
+  const client = useQueryClient(),
+    query = useLeads();
+  const [id, setId] = useState(property),
+    [term, setTerm] = useState(''),
+    [unread, setUnread] = useState(false);
+  const messages = (query.data ?? []).filter((l) => !id || l.property?.id === id);
+  const rows = filterLeads(messages, term, unread);
+  const ids = rows.filter((r) => !r.read_at).map((r) => r.id);
+  const read = useMutation({
+    mutationFn: (ids: number[]) => apiClient.patch('/me/property-leads/read', readPayload(ids)),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['leads', owner] }),
+    onError: (e) => Alert.alert('Falha ao atualizar leitura', e.message),
+  });
   return (
-    <Screen>
-      <PageHeader
-        eyebrow="Atendimento"
-        title="Mensagens e oportunidades"
-        description="Priorize os anúncios que estão recebendo atividade."
+    <Screen scroll={false} contentStyle={{ gap: 10, paddingBottom: 0 }}>
+      <TextField
+        label="Pesquisar contatos"
+        placeholder="Nome, telefone, imóvel ou mensagem"
+        value={term}
+        onChangeText={setTerm}
       />
-
-      <Card style={styles.notice}>
-        <Text style={styles.noticeTitle}>Limite atual da API</Text>
-        <Text style={styles.noticeText}>
-          O portal ainda não expõe conversas ou mensagens reais. Esta tela preserva o comportamento do web e destaca prioridades pela quantidade de visualizações.
-        </Text>
-      </Card>
-
-      {entries.length === 0 ? (
-        <StateView
-          title="Sem novas interações"
-          description="Quando seus anúncios receberem visualizações, as prioridades aparecerão aqui."
-          actionLabel="Gerenciar imóveis"
-          onAction={() => router.push('/painel/imoveis')}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        <Chip
+          label={'Todos (' + messages.length + ')'}
+          active={!unread}
+          onPress={() => setUnread(false)}
         />
-      ) : (
-        <View style={styles.list}>
-          {entries.map((property, index) => (
-            <Card key={property.id} style={styles.item}>
-              <View style={styles.rank}><Text style={styles.rankText}>{index + 1}</Text></View>
-              <View style={styles.copy}>
-                <Text style={styles.title} numberOfLines={2}>{property.title}</Text>
-                <Text style={styles.hint}>
-                  {property.views_count} visualizações recentes — priorize uma resposta rápida.
-                </Text>
-                <Text style={styles.meta}>
-                  {property.neighborhood ?? property.city ?? 'Localização não informada'}
-                </Text>
-              </View>
-              <Button
-                label="Abrir"
-                variant="secondary"
-                onPress={() =>
-                  router.push({
-                    pathname: '/painel/imoveis/[id]/editar',
-                    params: { id: String(property.id) },
-                  })
-                }
-                style={styles.button}
-              />
-            </Card>
-          ))}
-        </View>
+        <Chip
+          label={'Não lidos (' + messages.filter((l) => !l.read_at).length + ')'}
+          active={unread}
+          onPress={() => setUnread(true)}
+        />
+        {!!id && <Chip label={'Imóvel #' + id + ' ×'} active onPress={() => setId(0)} />}
+        {ids.length > 1 && !read.isPending && (
+          <Chip
+            label={'Marcar ' + ids.length + ' como lidos'}
+            onPress={() =>
+              Alert.alert(
+                'Marcar contatos como lidos?',
+                'A ação vale para os resultados filtrados.',
+                [{ text: 'Cancelar' }, { text: 'Confirmar', onPress: () => read.mutate(ids) }],
+              )
+            }
+          />
+        )}
+      </View>
+      {query.isError && (
+        <Chip
+          label="Falha ao atualizar. Tentar novamente"
+          onPress={() => void query.refetch()}
+        />
       )}
+      <FlatList
+        data={rows}
+        keyExtractor={(l) => String(l.id)}
+        onRefresh={() => void query.refetch()}
+        refreshing={query.isRefetching}
+        contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
+        ListEmptyComponent={
+          <StateView
+            title={
+              query.isLoading
+                ? 'Buscando contatos…'
+                : query.isError
+                  ? 'Contatos indisponíveis'
+                  : 'Nenhum contato encontrado'
+            }
+            loading={query.isLoading}
+          />
+        }
+        renderItem={({ item: l }) => {
+          const phone = phoneBR(l.phone ?? '');
+          const open = async (link: string) => {
+            try {
+              await Linking.openURL(link);
+              if (!l.read_at && !read.isPending) read.mutate([l.id]);
+            } catch {
+              Alert.alert('Não foi possível abrir este contato.');
+            }
+          };
+          return (
+            <Card style={{ gap: 9 }}>
+              <Text style={{ color: colors.textMuted, fontSize: 12 }}>
+                {!l.read_at ? '● NOVO · ' : ''}
+                {new Date(l.created_at).toLocaleString('pt-BR')}
+              </Text>
+              <Text style={{ fontWeight: '900', fontSize: 18 }}>{l.name}</Text>
+              <Text selectable>{l.phone}</Text>
+              {l.property && (
+                <Text
+                  style={{ color: colors.brandDark, fontWeight: '700' }}
+                  onPress={() => setId(l.property!.id)}
+                >
+                  #{l.property.id} · {l.property.title}
+                </Text>
+              )}
+              <Text selectable style={{ lineHeight: 21 }}>
+                {l.message}
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+                {!!phone && (
+                  <>
+                    <Chip
+                      label="WhatsApp"
+                      onPress={() => void open('https://wa.me/55' + phone)}
+                    />
+                    <Chip label="Ligar" onPress={() => void open('tel:+55' + phone)} />
+                  </>
+                )}
+                {!l.read_at && !read.isPending && (
+                  <Chip label="Marcar como lido" onPress={() => read.mutate([l.id])} />
+                )}
+              </View>
+            </Card>
+          );
+        }}
+      />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  notice: { gap: spacing.sm, backgroundColor: '#FFFAEB', borderColor: '#FEC84B' },
-  noticeTitle: { color: '#93370D', fontSize: 14, fontWeight: '900' },
-  noticeText: { color: '#B54708', fontSize: 12, lineHeight: 18 },
-  list: { gap: spacing.md },
-  item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  rank: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.brandSoft,
-  },
-  rankText: { color: colors.brandDark, fontSize: 13, fontWeight: '900' },
-  copy: { flex: 1, gap: spacing.xs },
-  title: { color: colors.text, fontSize: 14, fontWeight: '800' },
-  hint: { color: colors.textMuted, fontSize: 11, lineHeight: 16 },
-  meta: { color: colors.brand, fontSize: 10, fontWeight: '700' },
-  button: { minHeight: 40, paddingHorizontal: spacing.sm },
-});
