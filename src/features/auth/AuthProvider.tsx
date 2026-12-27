@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiRequestError } from '@/types/api';
 import {
@@ -242,6 +243,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   );
 
   const logout = useCallback(async () => {
+    // Remove protected history before clearing credentials triggers the account guard.
+    router.dismissTo('/');
     const remote = tokenRef.current
       ? apiClient.post('/auth/logout', undefined, { skipAuthRefresh: true, timeoutMs: 6000 })
       : Promise.resolve();

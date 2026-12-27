@@ -7,6 +7,8 @@ import { StatusBar } from 'expo-status-bar';
 import { AppProviders } from '@/providers/AppProviders';
 import { colors } from '@/theme/tokens';
 
+export const unstable_settings = { anchor: '(public)' };
+
 export default function RootLayout() {
   return (
     <AppProviders>

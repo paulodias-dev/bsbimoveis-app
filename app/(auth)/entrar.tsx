@@ -1,7 +1,8 @@
 import { PasswordField } from '@/components/ui/PasswordField';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { backOrHome } from '@/navigation/publicNavigation';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, Text, View } from 'react-native';
 import { z } from 'zod';
@@ -30,7 +31,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export default function LoginScreen() {
-  const { login, socialLogin, isAuthenticated } = useAuth();
+  const { login, socialLogin } = useAuth();
   const [message, setMessage] = useState<string | null>(null);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const googleEnabled = isGoogleAuthAvailable();
@@ -44,12 +45,6 @@ export default function LoginScreen() {
     resolver: zodResolver(schema),
     defaultValues: { email: '', password: '' },
   });
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      router.replace('/painel');
-    }
-  }, [isAuthenticated]);
 
   const submit = handleSubmit(async (values) => {
     setMessage(null);
@@ -95,6 +90,11 @@ export default function LoginScreen() {
         description="Gerencie anúncios, favoritos, assinatura e desempenho."
       />
 
+      <Button
+        label="Continuar como visitante"
+        variant="secondary"
+        onPress={() => backOrHome(router)}
+      />
       <Card>
         <View style={styles.form}>
           {googleEnabled && (

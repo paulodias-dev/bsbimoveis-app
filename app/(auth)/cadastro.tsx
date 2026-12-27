@@ -2,7 +2,7 @@ import { Terms, useTerms } from '@/features/auth/Terms';
 import { acceptedVersion } from '@/features/auth/account';
 import { PasswordField } from '@/components/ui/PasswordField';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -77,7 +77,6 @@ export default function RegisterScreen() {
         document_version: accepted,
         referral_code: values.referral_code || undefined,
       });
-      router.replace('/painel');
     } catch (error) {
       void terms.refetch();
       setMessage(getErrorMessage(error, 'Não foi possível criar sua conta.'));

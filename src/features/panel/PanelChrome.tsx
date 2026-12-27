@@ -1,3 +1,4 @@
+import { backOrHome } from '@/navigation/publicNavigation';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { router, usePathname } from 'expo-router';
@@ -110,7 +111,7 @@ export function PanelHeader() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Voltar"
-              onPress={() => router.back()}
+              onPress={() => backOrHome(router)}
               style={({ pressed }) => [styles.roundButton, pressed && styles.pressed]}
             >
               <Ionicons name="chevron-back" size={22} color={colors.text} />
@@ -235,7 +236,6 @@ export function PanelDrawer() {
   async function signOut() {
     closeMenu();
     await logout();
-    router.replace('/');
   }
 
   return (

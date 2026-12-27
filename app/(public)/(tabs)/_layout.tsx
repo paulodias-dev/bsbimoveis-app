@@ -6,9 +6,12 @@ function TabIcon({ value, focused }: { value: string; focused: boolean }) {
   return <Text style={[styles.icon, focused && styles.iconFocused]}>{value}</Text>;
 }
 
+export const unstable_settings = { anchor: 'index' };
+
 export default function PublicTabsLayout() {
   return (
     <Tabs
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.brand,
