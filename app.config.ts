@@ -53,6 +53,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     plugins: [
       'expo-router',
+      './plugins/withJitpackRepository',
       [
         'expo-splash-screen',
         { image: './assets/splash.png', imageWidth: 156, backgroundColor: '#ffffff' },
