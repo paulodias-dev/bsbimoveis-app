@@ -1,3 +1,4 @@
+import { SavedSearch } from '@/features/commerce/SavedSearch';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -65,6 +66,7 @@ export default function HomeScreen() {
       }}
     >
       <Text style={{ ...heading, fontSize: 27 }}>BSB Imóveis</Text>
+      <SavedSearch manage />
       <View style={{ padding: 16, borderRadius: 22, gap: 14, backgroundColor: colors.surface }}>
         <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
           {(Object.keys(purposes) as (keyof typeof purposes)[]).map((k) => (

@@ -1,4 +1,3 @@
-import * as Crypto from 'expo-crypto';
 import { apiClient } from '@/services/apiClient';
 import type { CollectionResponse, Plan, ResourceResponse, Subscription } from '@/types/api';
 
@@ -31,8 +30,8 @@ export function getPlans() {
   return apiClient.get<CollectionResponse<Plan>>('/plans', { auth: false });
 }
 
-export function generatePixPayment(payload: PixPaymentPayload) {
+export function generatePixPayment(payload: PixPaymentPayload, idempotencyKey: string) {
   return apiClient.post<PaymentResponse>('/payments/pix', payload, {
-    idempotencyKey: Crypto.randomUUID(),
+    idempotencyKey,
   });
 }

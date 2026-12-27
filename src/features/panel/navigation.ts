@@ -82,7 +82,7 @@ export const drawerNavigationGroups: Array<{
       },
       {
         label: 'Mensagens',
-        description: 'Oportunidades prioritárias',
+        description: 'Contatos dos seus anúncios',
         href: '/painel/mensagens',
         icon: 'chatbubble-ellipses-outline',
         match: '/painel/mensagens',
@@ -132,6 +132,7 @@ export const drawerNavigationGroups: Array<{
 ];
 
 export function panelRouteTitle(pathname: string): string {
+  if (pathname.endsWith('/destaque')) return 'Destaque do imóvel';
   if (pathname.includes('/imoveis/novo')) return 'Cadastrar imóvel';
   if (pathname.includes('/imoveis/') && pathname.includes('/editar')) return 'Editar imóvel';
   if (pathname === '/painel/imoveis') return 'Meus imóveis';

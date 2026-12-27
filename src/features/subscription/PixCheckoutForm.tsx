@@ -1,3 +1,5 @@
+import { randomUUID } from 'expo-crypto';
+import { useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,17 +11,22 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import type { AuthUser, Plan } from '@/types/api';
 import { generatePixPayment, type PaymentResponse } from './subscriptionService';
 
-const payerSchema = z.object({
-  payer_name: z.string().trim().min(2, 'Informe o nome do pagador.'),
-  payer_email: z.string().trim().email('Informe um e-mail válido.'),
-  identification_type: z.enum(['CPF', 'CNPJ']),
-  identification_number: z
-    .string()
-    .transform((value) => value.replace(/\D/g, ''))
-    .refine((value) => value.length === 11 || value.length === 14, {
-      message: 'Informe um CPF ou CNPJ válido.',
-    }),
-});
+const payerSchema = z
+  .object({
+    payer_name: z.string().trim().min(2, 'Informe o nome do pagador.'),
+    payer_email: z.string().trim().email('Informe um e-mail válido.'),
+    identification_type: z.enum(['CPF', 'CNPJ']),
+    identification_number: z
+      .string()
+      .transform((value) => value.replace(/\D/g, ''))
+      .refine((value) => value.length === 11 || value.length === 14, {
+        message: 'Informe um CPF ou CNPJ válido.',
+      }),
+  })
+  .refine(
+    (v) => v.identification_number.length === (v.identification_type === 'CPF' ? 11 : 14),
+    { path: ['identification_number'], message: 'Confira o número e o tipo de documento.' },
+  );
 
 type PayerFormValues = z.input<typeof payerSchema>;
 
@@ -30,12 +37,7 @@ interface PixCheckoutFormProps {
   onFeedback: (message: string, tone: 'success' | 'error') => void;
 }
 
-export function PixCheckoutForm({
-  plan,
-  user,
-  onGenerated,
-  onFeedback,
-}: PixCheckoutFormProps) {
+export function PixCheckoutForm({ plan, user, onGenerated, onFeedback }: PixCheckoutFormProps) {
   const {
     control,
     handleSubmit,
@@ -50,16 +52,20 @@ export function PixCheckoutForm({
     },
   });
 
+  const intent = useRef<string | null>(null);
   const submit = handleSubmit(async (rawValues) => {
     const values = payerSchema.parse(rawValues);
     try {
-      const payment = await generatePixPayment({
-        plan_id: plan.id,
-        payer_name: values.payer_name,
-        payer_email: values.payer_email,
-        identification_type: values.identification_type,
-        identification_number: values.identification_number,
-      });
+      const payment = await generatePixPayment(
+        {
+          plan_id: plan.id,
+          payer_name: values.payer_name,
+          payer_email: values.payer_email,
+          identification_type: values.identification_type,
+          identification_number: values.identification_number,
+        },
+        (intent.current ??= randomUUID()),
+      );
       onGenerated(payment);
       onFeedback('PIX gerado. Conclua o pagamento no aplicativo do seu banco.', 'success');
     } catch (error) {
@@ -75,7 +81,9 @@ export function PixCheckoutForm({
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Text style={styles.title}>Dados do pagador</Text>
-          <Text style={styles.description}>O documento é exigido pelo processador do pagamento.</Text>
+          <Text style={styles.description}>
+            O documento é exigido pelo processador do pagamento.
+          </Text>
         </View>
         <View style={styles.planBadge}>
           <Text style={styles.planBadgeText}>{plan.name}</Text>

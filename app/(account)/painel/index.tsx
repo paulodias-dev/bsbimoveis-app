@@ -1,3 +1,4 @@
+import { useLeads, useWallet } from '@/features/commerce/queries';
 import { labels, status } from '@/features/properties/portfolio';
 import { useListings } from '@/features/discovery/queries';
 import { Ionicons } from '@expo/vector-icons';
@@ -43,6 +44,8 @@ function propertyStatus(property: Property): {
 }
 
 export default function DashboardScreen() {
+  const { data: leads, refetch: reloadLeads } = useLeads(),
+    { data: wallet, refetch: reloadWallet } = useWallet();
   const { user } = useAuth();
   const { data: saved, refetch: refreshSaved } = useListings('favorites');
   const { hydrate, isLoading, error, properties, subscription } = usePainelStore();
@@ -55,11 +58,11 @@ export default function DashboardScreen() {
   const refresh = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      await Promise.all([hydrate(true), refreshSaved()]);
+      await Promise.all([hydrate(true), refreshSaved(), reloadLeads(), reloadWallet()]);
     } finally {
       setIsRefreshing(false);
     }
-  }, [hydrate, refreshSaved]);
+  }, [hydrate, refreshSaved, reloadLeads, reloadWallet]);
 
   const summary = useMemo(() => {
     const published = properties.filter(
@@ -99,10 +102,12 @@ export default function DashboardScreen() {
     [properties],
   );
 
-  const planLimit = subscription?.plan?.limit_properties ?? 0;
+  const remaining = wallet?.property_slots.remaining ?? subscription?.remaining_slots;
+  const planLimit =
+    wallet?.property_slots.effective_limit ?? subscription?.plan?.limit_properties ?? 0;
   const usedSlots =
-    planLimit > 0 && subscription?.remaining_slots != null
-      ? Math.max(0, planLimit - subscription.remaining_slots)
+    planLimit > 0 && remaining != null
+      ? Math.max(0, planLimit - remaining)
       : summary.published + summary.pending;
   const usagePercentage = planLimit > 0 ? Math.min((usedSlots / planLimit) * 100, 100) : 0;
   const firstName = user?.name.split(/\s+/)[0] || 'cliente';
@@ -151,7 +156,7 @@ export default function DashboardScreen() {
           </View>
           <View style={styles.heroDivider} />
           <View style={styles.heroHighlight}>
-            <Text style={styles.heroHighlightValue}>{subscription?.remaining_slots ?? 0}</Text>
+            <Text style={styles.heroHighlightValue}>{remaining ?? 0}</Text>
             <Text style={styles.heroHighlightLabel}>vagas livres</Text>
           </View>
           <View style={styles.heroDivider} />
@@ -248,8 +253,12 @@ export default function DashboardScreen() {
         />
         <QuickAction
           icon="chatbubble-ellipses-outline"
-          title="Oportunidades"
-          description="Veja prioridades"
+          title="Mensagens"
+          description={
+            leads
+              ? leads.filter((l) => !l.read_at).length + ' novas de ' + leads.length
+              : 'Ver contatos'
+          }
           onPress={() => router.push('/painel/mensagens')}
         />
       </View>
@@ -266,6 +275,10 @@ export default function DashboardScreen() {
       </View>
 
       <GlassCard style={styles.planCard}>
+        <Text style={{ fontWeight: '700' }}>
+          {properties.filter((p) => p.is_featured).length} em destaque ·{' '}
+          {wallet?.featured_credits.balance ?? '—'} créditos de destaque
+        </Text>
         <View style={styles.planTopline}>
           <View style={styles.planIcon}>
             <Ionicons name="layers-outline" size={24} color={colors.brand} />
@@ -283,9 +296,7 @@ export default function DashboardScreen() {
         </View>
         <View style={styles.planFooter}>
           <View>
-            <Text style={styles.planSlots}>
-              {subscription?.remaining_slots ?? 0} vaga(s) disponível(is)
-            </Text>
+            <Text style={styles.planSlots}>{remaining ?? 0} vaga(s) disponível(is)</Text>
             <Text style={styles.planHint}>Amplie o plano quando sua carteira crescer.</Text>
           </View>
           <Pressable

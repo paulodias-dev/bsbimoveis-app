@@ -1,3 +1,5 @@
+import { Coupon } from '@/features/commerce/Coupon';
+import { useScope } from '@/features/discovery/queries';
 import { useQuery } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { Share, StyleSheet, Text, View } from 'react-native';
@@ -36,7 +38,7 @@ function ReferralHistoryItem({ item }: { item: ReferralUseSummary }) {
           <Text style={styles.historyDate}>Uso em {formatDate(item.used_at)}</Text>
         </View>
         <View style={[styles.statusBadge, { backgroundColor: tone.background }]}>
-          <Text style={[styles.statusText, { color: tone.text }]}> 
+          <Text style={[styles.statusText, { color: tone.text }]}>
             {item.status_label ?? item.status ?? 'Sem status'}
           </Text>
         </View>
@@ -52,8 +54,9 @@ function ReferralHistoryItem({ item }: { item: ReferralUseSummary }) {
 }
 
 export default function ReferralsScreen() {
+  const owner = useScope();
   const referralsQuery = useQuery({
-    queryKey: ['referrals', 'me'],
+    queryKey: ['referrals', 'me', owner],
     queryFn: getMyReferralSummary,
   });
 
@@ -87,6 +90,7 @@ export default function ReferralsScreen() {
           title="Cupons e indicações"
           description="Compartilhe seu cupom e acompanhe recompensas."
         />
+        <Coupon key={owner} />
         <StateView
           title="Nenhum cupom ativo"
           description="Quando uma campanha estiver disponível para sua conta, o cupom aparecerá automaticamente aqui."
@@ -120,6 +124,7 @@ export default function ReferralsScreen() {
         title="Cupons e indicações"
         description="Compartilhe seu cupom, acompanhe ativações e veja quando as recompensas forem liberadas."
       />
+      <Coupon key={owner} />
 
       <Card style={styles.couponCard}>
         <View style={styles.couponHeader}>
@@ -145,11 +150,17 @@ export default function ReferralsScreen() {
 
         <View style={styles.linkBox}>
           <Text style={styles.linkLabel}>Link de compartilhamento</Text>
-          <Text style={styles.link} selectable>{code.share_url}</Text>
+          <Text style={styles.link} selectable>
+            {code.share_url}
+          </Text>
         </View>
 
         <View style={styles.actions}>
-          <Button label="Copiar cupom" onPress={() => void copyCoupon()} style={styles.action} />
+          <Button
+            label="Copiar cupom"
+            onPress={() => void copyCoupon()}
+            style={styles.action}
+          />
           <Button
             label="Compartilhar"
             variant="secondary"
@@ -161,10 +172,26 @@ export default function ReferralsScreen() {
       </Card>
 
       <View style={styles.metricsGrid}>
-        <Metric label="Indicações" value={metrics.total_uses} description="Cadastros iniciados." />
-        <Metric label="Em análise" value={metrics.pending_uses} description="Aguardando qualificação." />
-        <Metric label="Recompensadas" value={metrics.rewarded_uses} description="Benefício liberado." />
-        <Metric label="Pendentes" value={metrics.pending_rewards} description="Recompensas a processar." />
+        <Metric
+          label="Indicações"
+          value={metrics.total_uses}
+          description="Cadastros iniciados."
+        />
+        <Metric
+          label="Em análise"
+          value={metrics.pending_uses}
+          description="Aguardando qualificação."
+        />
+        <Metric
+          label="Recompensadas"
+          value={metrics.rewarded_uses}
+          description="Benefício liberado."
+        />
+        <Metric
+          label="Pendentes"
+          value={metrics.pending_rewards}
+          description="Recompensas a processar."
+        />
       </View>
 
       <Card style={styles.programCard}>
@@ -190,7 +217,10 @@ export default function ReferralsScreen() {
         {program?.benefits_preview.length ? (
           <View style={styles.benefitsList}>
             {program.benefits_preview.map((benefit) => (
-              <View key={`${benefit.target}-${benefit.type}-${benefit.label}`} style={styles.benefit}>
+              <View
+                key={`${benefit.target}-${benefit.type}-${benefit.label}`}
+                style={styles.benefit}
+              >
                 <Text style={styles.benefitTarget}>
                   {benefit.target === 'referrer' ? 'PARA VOCÊ' : 'PARA O INDICADO'}
                 </Text>
@@ -199,7 +229,9 @@ export default function ReferralsScreen() {
             ))}
           </View>
         ) : (
-          <Text style={styles.description}>Os benefícios ainda não foram detalhados pela campanha.</Text>
+          <Text style={styles.description}>
+            Os benefícios ainda não foram detalhados pela campanha.
+          </Text>
         )}
       </Card>
 
@@ -210,19 +242,33 @@ export default function ReferralsScreen() {
         </View>
         {uses.length ? (
           <View style={styles.historyList}>
-            {uses.map((item) => <ReferralHistoryItem key={item.id} item={item} />)}
+            {uses.map((item) => (
+              <ReferralHistoryItem key={item.id} item={item} />
+            ))}
           </View>
         ) : (
           <Text style={styles.description}>Nenhuma indicação registrada até agora.</Text>
         )}
       </Card>
 
-      <Button label="Atualizar dados" variant="secondary" onPress={() => void referralsQuery.refetch()} />
+      <Button
+        label="Atualizar dados"
+        variant="secondary"
+        onPress={() => void referralsQuery.refetch()}
+      />
     </Screen>
   );
 }
 
-function Metric({ label, value, description }: { label: string; value: number; description: string }) {
+function Metric({
+  label,
+  value,
+  description,
+}: {
+  label: string;
+  value: number;
+  description: string;
+}) {
   return (
     <Card style={styles.metricCard}>
       <Text style={styles.metricLabel}>{label}</Text>
@@ -236,15 +282,37 @@ const styles = StyleSheet.create({
   couponCard: { gap: spacing.md, backgroundColor: '#F8F9FF', borderColor: '#C7D2FE' },
   couponHeader: { flexDirection: 'row', gap: spacing.md },
   couponCopy: { flex: 1, gap: spacing.sm },
-  statusBadge: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 5 },
+  statusBadge: {
+    alignSelf: 'flex-start',
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 5,
+  },
   statusText: { fontSize: 10, fontWeight: '900' },
   code: { color: colors.brandDark, fontSize: 30, fontWeight: '900', letterSpacing: 1.4 },
   description: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
-  useCard: { minWidth: 94, borderRadius: radius.md, backgroundColor: colors.white, padding: spacing.md, alignItems: 'center' },
+  useCard: {
+    minWidth: 94,
+    borderRadius: radius.md,
+    backgroundColor: colors.white,
+    padding: spacing.md,
+    alignItems: 'center',
+  },
   useCount: { color: colors.text, fontSize: 25, fontWeight: '900' },
   useLabel: { color: colors.textMuted, fontSize: 11 },
-  remaining: { color: colors.brand, fontSize: 10, fontWeight: '700', marginTop: spacing.xs, textAlign: 'center' },
-  linkBox: { borderRadius: radius.md, backgroundColor: colors.white, padding: spacing.md, gap: spacing.xs },
+  remaining: {
+    color: colors.brand,
+    fontSize: 10,
+    fontWeight: '700',
+    marginTop: spacing.xs,
+    textAlign: 'center',
+  },
+  linkBox: {
+    borderRadius: radius.md,
+    backgroundColor: colors.white,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
   linkLabel: { color: colors.textMuted, fontSize: 10, fontWeight: '900' },
   link: { color: colors.text, fontSize: 12, lineHeight: 17 },
   actions: { flexDirection: 'row', gap: spacing.sm },
@@ -258,19 +326,39 @@ const styles = StyleSheet.create({
   sectionKicker: { color: colors.brand, fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
   sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '900' },
   periodGrid: { flexDirection: 'row', gap: spacing.sm },
-  periodItem: { flex: 1, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, padding: spacing.md, gap: spacing.xs },
+  periodItem: {
+    flex: 1,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceAlt,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
   periodLabel: { color: colors.textMuted, fontSize: 10, textTransform: 'uppercase' },
   periodValue: { color: colors.text, fontSize: 12, fontWeight: '800' },
   benefitsCard: { gap: spacing.md },
   benefitsList: { gap: spacing.sm },
-  benefit: { borderRadius: radius.md, backgroundColor: colors.surfaceAlt, padding: spacing.md, gap: spacing.xs },
+  benefit: {
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceAlt,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
   benefitTarget: { color: colors.brand, fontSize: 9, fontWeight: '900' },
   benefitLabel: { color: colors.text, fontSize: 13, fontWeight: '700' },
   historyCard: { gap: spacing.md },
-  historyTitleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  historyTitleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   historyCount: { color: colors.brand, fontSize: 14, fontWeight: '900' },
   historyList: { gap: spacing.sm },
-  historyItem: { borderRadius: radius.md, backgroundColor: colors.surfaceAlt, padding: spacing.md, gap: spacing.sm },
+  historyItem: {
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceAlt,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
   historyHeader: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   historyCopy: { flex: 1, gap: spacing.xs },
   historyName: { color: colors.text, fontSize: 14, fontWeight: '800' },

@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Card } from '@/components/ui/Card';
 import { colors, radius, spacing } from '@/theme/tokens';
 import type { Plan } from '@/types/api';
-import { formatCurrency } from '@/utils/format';
+import { money as formatCurrency } from '@/features/commerce/model';
 
 interface PlanSelectorProps {
   plans: Plan[];
@@ -60,13 +60,17 @@ export function PlanSelector({
               </View>
 
               <View style={styles.priceRow}>
-                <Text style={styles.price}>{plan.price <= 0 ? 'Grátis' : formatCurrency(plan.price)}</Text>
+                <Text style={styles.price}>
+                  {plan.price <= 0 ? 'Grátis' : formatCurrency(plan.price)}
+                </Text>
                 <Text style={styles.period}>{billingLabel(plan.duration_days)}</Text>
               </View>
 
               <View style={styles.features}>
                 <Text style={styles.feature}>{plan.limit_properties} imóveis ativos</Text>
-                <Text style={styles.feature}>{plan.max_photos_per_property} fotos por anúncio</Text>
+                <Text style={styles.feature}>
+                  {plan.max_photos_per_property} fotos por anúncio
+                </Text>
                 <Text style={styles.feature}>{plan.duration_days} dias de validade</Text>
                 <Text style={styles.feature}>
                   {plan.has_featured ? 'Destaque incluído' : 'Sem destaque no portal'}

@@ -25,6 +25,7 @@ export default function PanelLayout() {
           <Stack.Screen name="imoveis/index" />
           <Stack.Screen name="imoveis/novo" />
           <Stack.Screen name="imoveis/[id]/editar" />
+          <Stack.Screen name="imoveis/[id]/destaque" />
           <Stack.Screen name="desempenho" />
           <Stack.Screen name="favoritos" />
           <Stack.Screen name="assinatura" />

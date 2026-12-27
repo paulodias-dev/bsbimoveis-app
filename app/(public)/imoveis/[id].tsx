@@ -1,6 +1,6 @@
 import { Actions, CompareLink } from '@/features/discovery/Actions';
 import { useListing } from '@/features/discovery/queries';
-import * as Linking from 'expo-linking';
+import { Contact } from '@/features/commerce/Contact';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { Image, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
@@ -11,23 +11,8 @@ import { StateView } from '@/components/ui/StateView';
 import { env } from '@/config/env';
 
 import { colors, radius, spacing } from '@/theme/tokens';
-import type { Property, PropertyPhoto } from '@/types/api';
+import type { PropertyPhoto } from '@/types/api';
 import { propertyLocation, propertyPrice, purposeLabel } from '@/utils/format';
-
-function whatsappUrl(property: Property): string | null {
-  const phone =
-    property.user?.whatsapp ||
-    property.user?.phone ||
-    property.user?.company_whatsapp ||
-    property.user?.company_phone;
-
-  if (!phone) return null;
-
-  const digits = phone.replace(/\D/g, '');
-  const normalized = digits.startsWith('55') ? digits : `55${digits}`;
-  const message = `Olá! Tenho interesse no imóvel "${property.title}" anunciado na BSB Imóveis.`;
-  return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
-}
 
 export default function PropertyDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -64,8 +49,6 @@ export default function PropertyDetailsScreen() {
       </Screen>
     );
   }
-
-  const contactUrl = whatsappUrl(property);
 
   return (
     <Screen>
@@ -108,12 +91,11 @@ export default function PropertyDetailsScreen() {
             })
           }
         />
-        <Button
-          label="Falar com o anunciante"
-          disabled={!contactUrl}
-          onPress={() => {
-            if (contactUrl) void Linking.openURL(contactUrl);
-          }}
+        <Contact
+          key={property.id}
+          id={property.id}
+          title={property.title}
+          advertiser={property.user_id}
         />
       </View>
 

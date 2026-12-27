@@ -9,16 +9,19 @@ import { Screen } from '@/components/ui/Screen';
 import { StateView } from '@/components/ui/StateView';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { PixCheckoutForm } from '@/features/subscription/PixCheckoutForm';
-import { PixPaymentResult } from '@/features/subscription/PixPaymentResult';
+import { TrackOrder } from '@/features/commerce/TrackOrder';
+import { useWallet, useRefreshCommerce } from '@/features/commerce/queries';
+import { env } from '@/config/env';
+import { openBrowserAsync } from 'expo-web-browser';
 import { PlanSelector } from '@/features/subscription/PlanSelector';
 import {
   getPlans,
   getSubscription,
   type PaymentResponse,
 } from '@/features/subscription/subscriptionService';
-import { usePainelStore } from '@/stores/usePainelStore';
+
 import { colors, radius, spacing } from '@/theme/tokens';
-import { formatCurrency } from '@/utils/format';
+import { money as formatCurrency, portalCheckout } from '@/features/commerce/model';
 
 type Feedback = { message: string; tone: 'success' | 'error' };
 
@@ -28,16 +31,22 @@ function formatDate(value: string | null | undefined): string {
 }
 
 export default function SubscriptionScreen() {
+  const { user } = useAuth();
+  return <SubscriptionPanel key={user?.id} />;
+}
+function SubscriptionPanel() {
+  const wallet = useWallet(),
+    reload = useRefreshCommerce();
   const params = useLocalSearchParams<{ plan?: string }>();
   const requestedPlanId = Number(params.plan) || null;
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [selectedPlanId, setSelectedPlanId] = useState<number | null>(requestedPlanId);
-  const [payment, setPayment] = useState<PaymentResponse | null>(null);
+  const [payment, setPayment] = useState<(PaymentResponse & { planId: number }) | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   const subscriptionQuery = useQuery({
-    queryKey: ['subscription'],
+    queryKey: ['subscription', user?.id],
     queryFn: getSubscription,
   });
   const plansQuery = useQuery({
@@ -55,17 +64,10 @@ export default function SubscriptionScreen() {
   const subscription = subscriptionQuery.data?.data ?? null;
 
   useEffect(() => {
-    if (plans.length === 0) return;
-
-    if (requestedPlanId && plans.some((plan) => plan.id === requestedPlanId)) {
-      if (selectedPlanId !== requestedPlanId) {
-        setSelectedPlanId(requestedPlanId);
-        setPayment(null);
-      }
-      return;
-    }
-
-    if (selectedPlanId) return;
+    setSelectedPlanId(requestedPlanId);
+  }, [requestedPlanId]);
+  useEffect(() => {
+    if (plans.length === 0 || plans.some((plan) => plan.id === selectedPlanId)) return;
     const initial =
       plans.find((plan) => plan.id === subscription?.plan?.id) ??
       plans.find((plan) => plan.is_recommended) ??
@@ -82,11 +84,14 @@ export default function SubscriptionScreen() {
 
   async function refresh() {
     setFeedback(null);
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['subscription'] }),
-      queryClient.invalidateQueries({ queryKey: ['plans'] }),
-      usePainelStore.getState().hydrate(),
-    ]);
+    await Promise.all([reload(), queryClient.invalidateQueries({ queryKey: ['plans'] })]);
+    if (
+      queryClient.getQueryState(['subscription', user?.id])?.status === 'error' ||
+      queryClient.getQueryState(['plans'])?.status === 'error'
+    ) {
+      handleFeedback('Não foi possível atualizar a assinatura e os planos.', 'error');
+      return;
+    }
     setFeedback({ message: 'Assinatura e planos atualizados.', tone: 'success' });
   }
 
@@ -132,7 +137,9 @@ export default function SubscriptionScreen() {
         <View style={styles.currentHeader}>
           <View style={styles.currentHeaderCopy}>
             <Text style={styles.kicker}>PLANO VIGENTE</Text>
-            <Text style={styles.currentName}>{subscription?.plan?.name ?? 'Sem assinatura ativa'}</Text>
+            <Text style={styles.currentName}>
+              {subscription?.plan?.name ?? 'Sem assinatura ativa'}
+            </Text>
           </View>
           <View style={subscription?.is_active ? styles.activeBadge : styles.inactiveBadge}>
             <Text style={subscription?.is_active ? styles.activeText : styles.inactiveText}>
@@ -142,7 +149,9 @@ export default function SubscriptionScreen() {
         </View>
         <View style={styles.metrics}>
           <View style={styles.metric}>
-            <Text style={styles.metricValue}>{subscription?.remaining_slots ?? 0}</Text>
+            <Text style={styles.metricValue}>
+              {wallet.data?.property_slots.remaining ?? subscription?.remaining_slots ?? 0}
+            </Text>
             <Text style={styles.metricLabel}>vagas livres</Text>
           </View>
           <View style={styles.metric}>
@@ -156,46 +165,94 @@ export default function SubscriptionScreen() {
             <Text style={styles.metricLabel}>valor do plano</Text>
           </View>
         </View>
-        <Button label="Atualizar assinatura" variant="secondary" onPress={() => void refresh()} />
+        <Button
+          label="Atualizar assinatura"
+          variant="secondary"
+          onPress={() => void refresh()}
+        />
       </Card>
 
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Escolha o plano</Text>
+          <Text style={styles.sectionTitle}>
+            {payment ? 'Pagamento do plano' : 'Escolha o plano'}
+          </Text>
           <Text style={styles.sectionDescription}>
-            Selecione uma opção para gerar o pagamento correspondente.
+            {payment
+              ? 'Acompanhe a confirmação do pedido.'
+              : 'Selecione uma opção para gerar o pagamento correspondente.'}
           </Text>
         </View>
-        <PlanSelector
-          plans={plans}
-          selectedPlanId={selectedPlanId}
-          currentPlanId={subscription?.plan?.id ?? null}
-          onSelect={(planId) => {
-            setSelectedPlanId(planId);
-            setPayment(null);
-            setFeedback(null);
-          }}
-        />
+        {!payment && (
+          <PlanSelector
+            plans={plans}
+            selectedPlanId={selectedPlanId}
+            currentPlanId={subscription?.plan?.id ?? null}
+            onSelect={(planId) => {
+              setSelectedPlanId(planId);
+
+              setFeedback(null);
+            }}
+          />
+        )}
       </View>
 
-      {selectedPlan && user ? (
-        <PixCheckoutForm
-          key={selectedPlan.id}
-          plan={selectedPlan}
-          user={user}
-          onGenerated={setPayment}
-          onFeedback={handleFeedback}
-        />
-      ) : null}
-
-      {payment ? <PixPaymentResult payment={payment} onFeedback={handleFeedback} /> : null}
-
-      <Card style={styles.cardNotice}>
-        <Text style={styles.cardNoticeTitle}>Pagamento com cartão</Text>
-        <Text style={styles.cardNoticeText}>
-          A interface está reservada para a ponte nativa do Mercado Pago. Dados de cartão não serão coletados em WebView nem enviados diretamente pela aplicação.
-        </Text>
-      </Card>
+      {payment ? (
+        <>
+          <Text>
+            PIX ·{' '}
+            {plans.find((plan) => plan.id === payment.planId)?.name ??
+              'Plano #' + payment.planId}
+          </Text>
+          <TrackOrder
+            key={payment.order_id}
+            orderId={payment.order_id}
+            payment={payment}
+            onClose={() => {
+              setPayment(null);
+              setFeedback(null);
+            }}
+          />
+        </>
+      ) : selectedPlan &&
+        user &&
+        selectedPlan.is_active &&
+        !selectedPlan.is_free &&
+        Number(selectedPlan.price) > 0 ? (
+        <>
+          <PixCheckoutForm
+            key={selectedPlan.id}
+            plan={selectedPlan}
+            user={user}
+            onGenerated={(result) => setPayment({ ...result, planId: selectedPlan.id })}
+            onFeedback={handleFeedback}
+          />
+          <Card style={styles.cardNotice}>
+            <Text style={styles.cardNoticeTitle}>Pagamento com cartão</Text>
+            <Text style={styles.cardNoticeText}>
+              Entre no portal com a mesma conta e escolha cartão para o plano{' '}
+              {selectedPlan.name}. Ao voltar, confira sua assinatura.
+            </Text>
+            <Button
+              label="Abrir checkout no portal"
+              variant="secondary"
+              onPress={async () => {
+                try {
+                  await openBrowserAsync(portalCheckout(env.frontendUrl, selectedPlan.id));
+                  await refresh();
+                } catch {
+                  handleFeedback(
+                    'Não foi possível abrir o portal ou atualizar sua assinatura.',
+                    'error',
+                  );
+                }
+              }}
+            />
+          </Card>
+        </>
+      ) : (
+        <Text>Este plano não exige pagamento ou está indisponível para compra.</Text>
+      )}
     </Screen>
   );
 }

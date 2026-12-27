@@ -139,8 +139,38 @@ export default function MyPropertiesScreen() {
                 </Text>
               )}
               <PropertyCard property={p} discovery={false} onPress={edit} />
+              <Chip
+                label="Contatos"
+                onPress={() =>
+                  router.push({ pathname: '/painel/mensagens', params: { property: p.id } })
+                }
+              />
+              <Chip
+                label={p.is_featured ? 'Gerir destaque' : 'Destaque'}
+                onPress={() =>
+                  router.push({
+                    pathname: '/painel/imoveis/[id]/destaque',
+                    params: { id: p.id },
+                  })
+                }
+              />
               <View style={row}>
                 <Chip label={status(p) === 'draft' ? 'Continuar' : 'Editar'} onPress={edit} />
+                <Chip
+                  label="Contatos"
+                  onPress={() =>
+                    router.push({ pathname: '/painel/mensagens', params: { property: p.id } })
+                  }
+                />
+                <Chip
+                  label={p.is_featured ? 'Gerir destaque' : 'Destaque'}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/painel/imoveis/[id]/destaque',
+                      params: { id: p.id },
+                    })
+                  }
+                />
                 {approved && p.is_published && (
                   <Chip
                     label="Ver anúncio"
