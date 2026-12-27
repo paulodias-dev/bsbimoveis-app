@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { apiClient } from '@/services/apiClient';
+import { allProperties } from '@/features/properties/portfolio';
 import type { PaginatedResponse, Property, ResourceResponse, Subscription } from '@/types/api';
 
 interface PainelState {
@@ -12,54 +13,45 @@ interface PainelState {
   refreshProperties: () => Promise<void>;
   reset: () => void;
 }
-
-export const usePainelStore = create<PainelState>((set, get) => ({
+const initial = {
   isLoading: false,
   hasHydrated: false,
   error: null,
   properties: [],
   subscription: null,
-
+};
+let revision = 0;
+export const usePainelStore = create<PainelState>((set, get) => ({
+  ...initial,
   hydrate: async (force = false) => {
-    const state = get();
-    if (!force && (state.isLoading || state.hasHydrated)) return;
-
+    if (!force && (get().isLoading || get().hasHydrated)) return;
+    const request = ++revision;
+    const current = () => request === revision;
     set({ isLoading: true, error: null });
-
-    try {
-      const [properties, subscription] = await Promise.all([
-        apiClient.get<PaginatedResponse<Property>>('/me/properties?per_page=100'),
-        apiClient.get<ResourceResponse<Subscription | null>>('/subscription'),
-      ]);
-
-      set({
-        properties: properties.data ?? [],
-        subscription: subscription.data ?? null,
-        isLoading: false,
-        hasHydrated: true,
-      });
-    } catch (error) {
-      set({
-        isLoading: false,
-        hasHydrated: true,
-        error: error instanceof Error ? error.message : 'Erro ao carregar o painel.',
-      });
-    }
-  },
-
-  refreshProperties: async () => {
-    const response = await apiClient.get<PaginatedResponse<Property>>(
-      '/me/properties?per_page=100',
-    );
-    set({ properties: response.data ?? [], error: null, hasHydrated: true });
-  },
-
-  reset: () =>
+    const [list, plan] = await Promise.allSettled([
+      allProperties(
+        (page) => apiClient.get<PaginatedResponse<Property>>('/me/properties?page=' + page),
+        current,
+      ),
+      apiClient.get<ResourceResponse<Subscription | null>>('/subscription'),
+    ]);
+    if (!current()) return;
     set({
+      properties: list.status === 'fulfilled' ? list.value : get().properties,
+      subscription: plan.status === 'fulfilled' ? plan.value.data : get().subscription,
       isLoading: false,
-      hasHydrated: false,
-      error: null,
-      properties: [],
-      subscription: null,
-    }),
+      hasHydrated: list.status === 'fulfilled',
+      error:
+        list.status === 'rejected'
+          ? 'Não foi possível atualizar os imóveis.'
+          : plan.status === 'rejected'
+            ? 'Não foi possível atualizar a assinatura.'
+            : null,
+    });
+  },
+  refreshProperties: () => get().hydrate(true),
+  reset: () => {
+    revision++;
+    set(initial);
+  },
 }));

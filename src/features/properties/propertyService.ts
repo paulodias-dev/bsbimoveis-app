@@ -20,7 +20,7 @@ export interface PreparedPropertyImage {
 }
 
 export function getProperty(propertyId: number) {
-  return apiClient.get<ResourceResponse<Property>>(`/properties/${propertyId}`);
+  return apiClient.get<ResourceResponse<Property>>(`/me/properties/${propertyId}`);
 }
 
 export function getPropertyCategories() {

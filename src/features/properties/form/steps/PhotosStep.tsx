@@ -1,22 +1,21 @@
+import { useState } from 'react';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import type { Property } from '@/types/api';
 import { colors, radius, spacing } from '@/theme/tokens';
-import {
-  imageAssetName,
-  type PreparedPropertyImage,
-} from '../../propertyService';
+import { imageAssetName, type PreparedPropertyImage } from '../../propertyService';
 
 interface PhotosStepProps {
   property: Property;
   isUploading: boolean;
   busyPhotoId: number | null;
+  onPreparing: (active: boolean) => void;
   onUpload: (images: PreparedPropertyImage[]) => Promise<void>;
   onRemove: (photoId: number) => Promise<void>;
-  onMove: (photoId: number, direction: -1 | 1) => Promise<void>;
+  onMove: (photoId: number, direction: -1 | 1 | 'cover') => Promise<void>;
   onFeedback: (message: string | null, tone?: 'success' | 'error') => void;
 }
 
@@ -25,13 +24,17 @@ async function prepareAsset(
   index: number,
 ): Promise<PreparedPropertyImage> {
   const context = ImageManipulator.manipulate(asset.uri);
-  if (asset.width > 1920) context.resize({ width: 1920, height: null });
+  if (Math.max(asset.width, asset.height) > 1920)
+    context.resize(asset.width >= asset.height ? { width: 1920 } : { height: 1920 });
   const rendered = await context.renderAsync();
   const saved = await rendered.saveAsync({ compress: 0.86, format: SaveFormat.JPEG });
 
   return {
     uri: saved.uri,
-    name: imageAssetName({ ...asset, mimeType: 'image/jpeg' }, index).replace(/\.[^.]+$/, '.jpg'),
+    name: imageAssetName({ ...asset, mimeType: 'image/jpeg' }, index).replace(
+      /\.[^.]+$/,
+      '.jpg',
+    ),
     type: 'image/jpeg',
   };
 }
@@ -40,45 +43,73 @@ export function PhotosStep({
   property,
   isUploading,
   busyPhotoId,
+  onPreparing,
   onUpload,
   onRemove,
   onMove,
   onFeedback,
 }: PhotosStepProps) {
-  const photos = [...(property.photos ?? [])].sort((left, right) => left.sort_order - right.sort_order);
+  const photos = [...(property.photos ?? [])].sort(
+    (left, right) => left.sort_order - right.sort_order,
+  );
   const photoLimit = property.photo_limit;
-  const remaining = photoLimit === null ? null : Math.max(photoLimit - photos.length, 0);
+  const remaining = photoLimit == null ? null : Math.max(photoLimit - photos.length, 0);
 
-  async function pickPhotos() {
-    if (remaining === 0) {
-      onFeedback('O limite de fotos do plano foi atingido.', 'error');
-      return;
-    }
-
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      onFeedback('Permita o acesso às fotos para continuar.', 'error');
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      selectionLimit: remaining ?? 10,
-      quality: 1,
-    });
-
-    if (result.canceled || result.assets.length === 0) return;
-
+  const [preparing, setPreparing] = useState(false);
+  const locked = preparing || isUploading || busyPhotoId !== null;
+  async function pickPhotos(mode: 'batch' | 'crop' | 'camera') {
+    if (locked) return;
+    setPreparing(true);
+    onPreparing(true);
     try {
-      onFeedback('Preparando as imagens para envio...', 'success');
-      const prepared = await Promise.all(result.assets.map(prepareAsset));
+      if (remaining === 0) {
+        onFeedback('O limite de fotos do plano foi atingido.', 'error');
+        return;
+      }
+
+      const permission =
+        mode === 'camera'
+          ? await ImagePicker.requestCameraPermissionsAsync()
+          : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        onFeedback('Autorize o acesso à câmera ou à galeria nas configurações.', 'error');
+        return;
+      }
+
+      const result =
+        mode === 'camera'
+          ? await ImagePicker.launchCameraAsync({
+              mediaTypes: ['images'],
+              allowsEditing: true,
+              quality: 1,
+            })
+          : await ImagePicker.launchImageLibraryAsync(
+              mode === 'batch'
+                ? {
+                    mediaTypes: ['images'],
+                    allowsMultipleSelection: true,
+                    selectionLimit: Math.min(remaining ?? 10, 10),
+                    quality: 1,
+                  }
+                : { mediaTypes: ['images'], allowsEditing: true, quality: 1 },
+            );
+      if (result.canceled || !result.assets.length) return;
+      if (result.assets.length > Math.min(remaining ?? 10, 10))
+        throw new Error('Selecione menos fotos por envio.');
+      const prepared: PreparedPropertyImage[] = [];
+      for (const [index, asset] of result.assets.entries()) {
+        onFeedback('Preparando foto ' + (index + 1) + ' de ' + result.assets.length);
+        prepared.push(await prepareAsset(asset, index));
+      }
       await onUpload(prepared);
     } catch (error) {
       onFeedback(
         error instanceof Error ? error.message : 'Não foi possível preparar as imagens.',
         'error',
       );
+    } finally {
+      setPreparing(false);
+      onPreparing(false);
     }
   }
 
@@ -105,9 +136,21 @@ export function PhotosStep({
         </View>
         <Button
           label={isUploading ? 'Enviando fotos...' : 'Selecionar fotos'}
-          loading={isUploading}
-          disabled={remaining === 0}
-          onPress={() => void pickPhotos()}
+          loading={isUploading || preparing}
+          disabled={locked || remaining === 0}
+          onPress={() => void pickPhotos('batch')}
+        />
+        <Button
+          label="Recortar e enviar uma foto"
+          variant="secondary"
+          disabled={locked || remaining === 0}
+          onPress={() => void pickPhotos('crop')}
+        />
+        <Button
+          label="Usar câmera"
+          variant="secondary"
+          disabled={locked || remaining === 0}
+          onPress={() => void pickPhotos('camera')}
         />
       </Card>
 
@@ -115,13 +158,14 @@ export function PhotosStep({
         <Card>
           <Text style={styles.emptyTitle}>Nenhuma foto enviada</Text>
           <Text style={styles.emptyText}>
-            Adicione imagens claras dos ambientes. O anúncio pode ser salvo como rascunho antes da publicação.
+            Adicione imagens claras dos ambientes. O anúncio pode ser salvo como rascunho antes
+            da publicação.
           </Text>
         </Card>
       ) : (
         <View style={styles.list}>
           {photos.map((photo, index) => {
-            const busy = busyPhotoId === photo.id;
+            const busy = locked;
             return (
               <Card key={photo.id} style={styles.photoCard}>
                 <View style={styles.imageShell}>
@@ -137,6 +181,14 @@ export function PhotosStep({
                     {photo.original_name || `Foto ${index + 1}`}
                   </Text>
                   <Text style={styles.photoHint}>Posição {index + 1}</Text>
+                  {index > 0 && (
+                    <Button
+                      label="Definir como capa"
+                      variant="secondary"
+                      disabled={busy}
+                      onPress={() => void onMove(photo.id, 'cover')}
+                    />
+                  )}
                   <View style={styles.actions}>
                     <Pressable
                       disabled={busy || index === 0}
@@ -157,10 +209,21 @@ export function PhotosStep({
                     </Pressable>
                     <Pressable
                       disabled={busy}
-                      onPress={() => void onRemove(photo.id)}
+                      onPress={() =>
+                        Alert.alert('Excluir foto?', 'A imagem será removida do anúncio.', [
+                          { text: 'Cancelar', style: 'cancel' },
+                          {
+                            text: 'Excluir',
+                            style: 'destructive',
+                            onPress: () => void onRemove(photo.id),
+                          },
+                        ])
+                      }
                       style={[styles.removeButton, busy && styles.disabled]}
                     >
-                      <Text style={styles.removeButtonText}>{busy ? 'Aguarde' : 'Excluir'}</Text>
+                      <Text style={styles.removeButtonText}>
+                        {busy ? 'Aguarde' : 'Excluir'}
+                      </Text>
                     </Pressable>
                   </View>
                 </View>

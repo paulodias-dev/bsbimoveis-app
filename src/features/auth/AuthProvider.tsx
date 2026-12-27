@@ -70,8 +70,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     tokenRef.current = null;
     setAccessToken(null);
     setUser(null);
-    await writeSecureSession(null);
     usePainelStore.getState().reset();
+    await writeSecureSession(null);
   }, []);
 
   const refreshAccessToken = useCallback(async (): Promise<string | null> => {
