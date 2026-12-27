@@ -1,161 +1,170 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, ScrollView, Text, View, RefreshControl } from 'react-native';
 import { PropertyCard } from '@/components/properties/PropertyCard';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { PageHeader } from '@/components/ui/PageHeader';
 import { Screen } from '@/components/ui/Screen';
 import { StateView } from '@/components/ui/StateView';
+import { TextField } from '@/components/ui/TextField';
+import { getPropertyCategories } from '@/features/properties/propertyService';
 import { apiClient } from '@/services/apiClient';
-import { colors, radius, spacing } from '@/theme/tokens';
-import type {
-  CollectionResponse,
-  PaginatedResponse,
+import { colors } from '@/theme/tokens';
+import type { Property, CollectionResponse } from '@/types/api';
+import { propertyPrice } from '@/utils/format';
+import { CompareLink } from '@/features/discovery/Actions';
+import { Chip } from '@/features/discovery/Filters';
+import { emptyFilters, purposes, type Filters } from '@/features/discovery/model';
+import { useListings, useSearch } from '@/features/discovery/queries';
+
+type Highlight = Pick<
   Property,
-  PropertyCategory,
-} from '@/types/api';
-
+  | 'title'
+  | 'id'
+  | 'cover_photo'
+  | 'purpose'
+  | 'price_sale'
+  | 'price_rent'
+  | 'price_seasonal_daily'
+>;
+const heading = { fontSize: 21, fontWeight: '900', color: colors.text } as const;
 export default function HomeScreen() {
-  const homeQuery = useQuery({
-    queryKey: ['home'],
-    queryFn: async () => {
-      const [properties, categories] = await Promise.all([
-        apiClient.get<PaginatedResponse<Property>>('/properties?per_page=8', {
-          auth: false,
-        }),
-        apiClient.get<CollectionResponse<PropertyCategory>>('/property-categories', {
-          auth: false,
-        }),
-      ]);
-
-      return { properties: properties.data, categories: categories.data };
-    },
+  const [city, setCity] = useState('');
+  const [purpose, setPurpose] = useState<Filters['purpose']>('');
+  const apply = useSearch((s) => s.apply);
+  const recent = useListings('recent', { ...emptyFilters, sort: 'newest' });
+  const categories = useQuery({ queryKey: ['categories'], queryFn: getPropertyCategories });
+  const highlights = useQuery({
+    queryKey: ['featured'],
+    queryFn: ({ signal }) =>
+      apiClient.get<CollectionResponse<Highlight>>('/properties/featured?limit=5', {
+        auth: false,
+        signal,
+      }),
   });
-
+  function open(category_id = '', map = false) {
+    apply({ ...emptyFilters, city: city.trim(), purpose, category_id });
+    router.navigate(map ? '/ver-no-mapa' : '/buscar');
+  }
+  const details = (id: number) => router.push({ pathname: '/imoveis/[id]', params: { id } });
   return (
-    <Screen>
-      <View style={styles.hero}>
-        <Text style={styles.kicker}>Portal BSB Imóveis</Text>
-        <Text style={styles.heroTitle}>Encontre seu próximo imóvel em poucos toques.</Text>
-        <Text style={styles.heroDescription}>
-          Busque por cidade, compare oportunidades no mapa e fale diretamente com o anunciante.
-        </Text>
-        <View style={styles.actions}>
-          <Button label="Buscar imóveis" onPress={() => router.push('/buscar')} />
-          <Button
-            label="Ver no mapa"
-            variant="secondary"
-            onPress={() => router.push('/ver-no-mapa')}
+    <Screen
+      scrollProps={{
+        refreshControl: (
+          <RefreshControl
+            refreshing={
+              recent.isRefetching || categories.isRefetching || highlights.isRefetching
+            }
+            onRefresh={() => {
+              void recent.refetch();
+              void categories.refetch();
+              void highlights.refetch();
+            }}
           />
+        ),
+      }}
+    >
+      <Text style={{ ...heading, fontSize: 27 }}>BSB Imóveis</Text>
+      <View style={{ padding: 16, borderRadius: 22, gap: 14, backgroundColor: colors.surface }}>
+        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+          {(Object.keys(purposes) as (keyof typeof purposes)[]).map((k) => (
+            <Chip
+              key={k}
+              active={purpose === k}
+              label={purposes[k]}
+              onPress={() => setPurpose(purpose === k ? '' : k)}
+            />
+          ))}
+        </View>
+        <TextField
+          label="Cidade"
+          placeholder="Todas as cidades"
+          value={city}
+          maxLength={120}
+          onChangeText={setCity}
+          returnKeyType="search"
+          onSubmitEditing={() => open()}
+        />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button style={{ flex: 1 }} label="Buscar" onPress={() => open()} />
+          <Button label="Ver mapa" variant="secondary" onPress={() => open('', true)} />
         </View>
       </View>
-
-      {homeQuery.isLoading ? (
-        <Card>
-          <StateView title="Carregando imóveis..." loading />
-        </Card>
-      ) : homeQuery.error ? (
-        <Card>
-          <StateView
-            title="Não foi possível carregar a vitrine"
-            description={homeQuery.error.message}
-            actionLabel="Tentar novamente"
-            onAction={() => void homeQuery.refetch()}
-          />
-        </Card>
+      <CompareLink />
+      {categories.isError ? (
+        <Chip label="Recarregar categorias" onPress={() => void categories.refetch()} />
       ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8 }}
+        >
+          {categories.data?.data.map((c) => (
+            <Chip key={c.id} label={c.name} onPress={() => open(String(c.id))} />
+          ))}
+        </ScrollView>
+      )}
+      {highlights.isError && (
+        <Chip label="Recarregar destaques" onPress={() => void highlights.refetch()} />
+      )}
+      {!!highlights.data?.data.length && (
         <>
-          <View style={styles.section}>
-            <PageHeader
-              eyebrow="Categorias"
-              title="Comece pela categoria"
-              description="As categorias são carregadas diretamente da API do portal."
-            />
-            <View style={styles.categoryGrid}>
-              {(homeQuery.data?.categories ?? []).slice(0, 8).map((category) => (
-                <Card key={category.id} style={styles.categoryCard}>
-                  <Text style={styles.categoryName}>{category.name}</Text>
-                </Card>
-              ))}
-            </View>
-          </View>
-
-          <View style={styles.section}>
-            <PageHeader
-              eyebrow="Oportunidades"
-              title="Imóveis recentes"
-              description="Anúncios publicados e disponíveis na vitrine."
-            />
-            <View style={styles.list}>
-              {(homeQuery.data?.properties ?? []).map((property) => (
-                <PropertyCard
-                  key={property.id}
-                  property={property}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/imoveis/[id]',
-                      params: { id: String(property.id) },
-                    })
-                  }
-                />
-              ))}
-            </View>
-          </View>
+          <Text style={heading}>Em destaque</Text>
+          <ScrollView
+            horizontal
+            contentContainerStyle={{ gap: 12 }}
+            showsHorizontalScrollIndicator={false}
+          >
+            {highlights.data.data.map((p) => (
+              <Pressable
+                accessibilityRole="button"
+                key={p.id}
+                onPress={() => details(p.id)}
+                style={{
+                  width: 246,
+                  backgroundColor: colors.mapMarker,
+                  borderRadius: 18,
+                  overflow: 'hidden',
+                }}
+              >
+                {p.cover_photo?.url && (
+                  <Image source={{ uri: p.cover_photo.url }} style={{ height: 134 }} />
+                )}
+                <View style={{ padding: 12, gap: 5 }}>
+                  <Text style={{ fontWeight: '800', color: 'white' }}>{propertyPrice(p)}</Text>
+                  <Text style={{ color: 'white' }} numberOfLines={2}>
+                    {p.title}
+                  </Text>
+                </View>
+              </Pressable>
+            ))}
+          </ScrollView>
         </>
       )}
+      <Text style={heading}>Imóveis recentes</Text>
+      {recent.isLoading ? (
+        <StateView loading title="Carregando imóveis…" />
+      ) : recent.isError ? (
+        <StateView
+          title="Falha ao carregar imóveis"
+          actionLabel="Tentar novamente"
+          onAction={() => void recent.refetch()}
+        />
+      ) : recent.data?.pages[0]?.data.length ? (
+        recent.data.pages[0].data.map((p) => (
+          <PropertyCard key={p.id} property={p} onPress={() => details(p.id)} />
+        ))
+      ) : (
+        <StateView title="Nenhum anúncio disponível" />
+      )}
+      <Button
+        label="Ver todos os imóveis"
+        variant="secondary"
+        onPress={() => {
+          apply(emptyFilters);
+          router.navigate('/buscar');
+        }}
+      />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  hero: {
-    borderRadius: radius.lg,
-    padding: spacing.xl,
-    gap: spacing.md,
-    backgroundColor: colors.mapMarker,
-  },
-  kicker: {
-    color: '#BFCBFF',
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
-  heroTitle: {
-    color: colors.white,
-    fontSize: 31,
-    lineHeight: 36,
-    fontWeight: '900',
-  },
-  heroDescription: {
-    color: '#D0D5DD',
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  actions: {
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  section: {
-    gap: spacing.lg,
-  },
-  list: {
-    gap: spacing.lg,
-  },
-  categoryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  categoryCard: {
-    width: '48%',
-    minHeight: 76,
-    justifyContent: 'center',
-  },
-  categoryName: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-});

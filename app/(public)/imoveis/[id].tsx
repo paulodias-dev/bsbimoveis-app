@@ -1,34 +1,18 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Actions, CompareLink } from '@/features/discovery/Actions';
+import { useListing } from '@/features/discovery/queries';
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import {
-  Image,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { useMemo } from 'react';
+import { Image, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
 import { StateView } from '@/components/ui/StateView';
 import { env } from '@/config/env';
-import { useAuth } from '@/features/auth/AuthProvider';
-import { apiClient } from '@/services/apiClient';
+
 import { colors, radius, spacing } from '@/theme/tokens';
-import type {
-  MessageResponse,
-  Property,
-  PropertyPhoto,
-  ResourceResponse,
-} from '@/types/api';
-import {
-  propertyLocation,
-  propertyPrice,
-  purposeLabel,
-} from '@/utils/format';
+import type { Property, PropertyPhoto } from '@/types/api';
+import { propertyLocation, propertyPrice, purposeLabel } from '@/utils/format';
 
 function whatsappUrl(property: Property): string | null {
   const phone =
@@ -48,19 +32,7 @@ function whatsappUrl(property: Property): string | null {
 export default function PropertyDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const propertyId = Number(id);
-  const { isAuthenticated } = useAuth();
-  const queryClient = useQueryClient();
-  const [favoriteBusy, setFavoriteBusy] = useState(false);
-
-  const propertyQuery = useQuery({
-    queryKey: ['property', propertyId],
-    queryFn: () =>
-      apiClient.get<ResourceResponse<Property>>(`/properties/${propertyId}`, {
-        auth: isAuthenticated,
-      }),
-    enabled: Number.isFinite(propertyId) && propertyId > 0,
-  });
-
+  const propertyQuery = useListing(propertyId);
   const property = propertyQuery.data?.data;
   const photos = useMemo(() => {
     if (!property) return [];
@@ -71,31 +43,6 @@ export default function PropertyDetailsScreen() {
       (photo, index) => source.findIndex((item) => item.url === photo.url) === index,
     );
   }, [property]);
-
-  async function toggleFavorite() {
-    if (!property) return;
-
-    if (!isAuthenticated) {
-      router.push('/entrar');
-      return;
-    }
-
-    setFavoriteBusy(true);
-    try {
-      if (property.is_favorited) {
-        await apiClient.delete<MessageResponse>(`/properties/${property.id}/favorite`);
-      } else {
-        await apiClient.post<MessageResponse>(`/properties/${property.id}/favorite`);
-      }
-
-      await Promise.all([
-        propertyQuery.refetch(),
-        queryClient.invalidateQueries({ queryKey: ['favorites'] }),
-      ]);
-    } finally {
-      setFavoriteBusy(false);
-    }
-  }
 
   if (propertyQuery.isLoading) {
     return (
@@ -149,18 +96,8 @@ export default function PropertyDetailsScreen() {
       )}
 
       <View style={styles.actions}>
-        <Button
-          label={
-            favoriteBusy
-              ? 'Atualizando...'
-              : property.is_favorited
-                ? 'Remover dos favoritos'
-                : 'Salvar nos favoritos'
-          }
-          variant="secondary"
-          loading={favoriteBusy}
-          onPress={() => void toggleFavorite()}
-        />
+        <Actions property={property} />
+        <CompareLink />
         <Button
           label="Compartilhar anúncio"
           variant="secondary"
@@ -187,7 +124,10 @@ export default function PropertyDetailsScreen() {
             ['Quartos', property.bedrooms ?? 'Não informado'],
             ['Banheiros', property.bathrooms ?? 'Não informado'],
             ['Garagem', property.parking_spaces ?? 'Não informado'],
-            ['Área útil', property.area_useful ? `${property.area_useful} m²` : 'Não informado'],
+            [
+              'Área útil',
+              property.area_useful ? `${property.area_useful} m²` : 'Não informado',
+            ],
             ['Área total', property.area_total ? `${property.area_total} m²` : 'Não informado'],
             ['Categoria', property.category?.name ?? 'Não informado'],
           ].map(([label, value]) => (

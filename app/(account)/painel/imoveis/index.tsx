@@ -69,6 +69,7 @@ export default function MyPropertiesScreen() {
           {filtered.map((property) => (
             <View key={property.id} style={styles.item}>
               <PropertyCard
+                discovery={false}
                 property={property}
                 onPress={() =>
                   router.push({

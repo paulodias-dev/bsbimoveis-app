@@ -1,283 +1,235 @@
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Image, Pressable, Text, View } from 'react-native';
+import MapView, { Marker, type Region } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import MapView, { Marker, type Region } from 'react-native-maps';
-import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { apiClient } from '@/services/apiClient';
-import { colors, radius, spacing } from '@/theme/tokens';
-import type { PaginatedResponse, Property } from '@/types/api';
-import { formatCurrency } from '@/utils/format';
+import { Actions, CompareLink } from '@/features/discovery/Actions';
+import { Chip, FilterButton } from '@/features/discovery/Filters';
+import { groups, point, uniqueProperties, type Filters } from '@/features/discovery/model';
+import { useListings, useSearch } from '@/features/discovery/queries';
+import { colors } from '@/theme/tokens';
+import { propertyPrice, propertyLocation } from '@/utils/format';
 
-const initialRegion: Region = {
-  latitude: -15.793889,
-  longitude: -47.882778,
-  latitudeDelta: 0.22,
-  longitudeDelta: 0.22,
-};
-
-function regionToBounds(region: Region) {
-  const halfLat = region.latitudeDelta / 2;
-  const halfLng = region.longitudeDelta / 2;
-
-  return {
-    sw_lat: region.latitude - halfLat,
-    sw_lng: region.longitude - halfLng,
-    ne_lat: region.latitude + halfLat,
-    ne_lng: region.longitude + halfLng,
-  };
-}
-
-export default function MapScreen() {
-  const [region, setRegion] = useState<Region>(initialRegion);
-  const [mapRegion, setMapRegion] = useState<Region>(initialRegion);
-  const [locationError, setLocationError] = useState<string | null>(null);
-  const [isLocating, setIsLocating] = useState(false);
-
-  const queryString = useMemo(() => {
-    const bounds = regionToBounds(region);
-    return new URLSearchParams({
-      per_page: '60',
-      sw_lat: bounds.sw_lat.toFixed(6),
-      sw_lng: bounds.sw_lng.toFixed(6),
-      ne_lat: bounds.ne_lat.toFixed(6),
-      ne_lng: bounds.ne_lng.toFixed(6),
-    }).toString();
-  }, [region]);
-
-  const propertiesQuery = useQuery({
-    queryKey: ['map-properties', queryString],
-    queryFn: () =>
-      apiClient.get<PaginatedResponse<Property>>(`/properties?${queryString}`, {
-        auth: false,
-      }),
+const brasil: Region = { latitude: -14, longitude: -52, latitudeDelta: 47, longitudeDelta: 47 };
+function MapResults({ filters }: { filters: Filters }) {
+  const ref = useRef<MapView>(null);
+  const { bounds, setBounds } = useSearch();
+  const [region, setRegion] = useState(bounds ?? brasil);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [locating, setLocating] = useState(false);
+  const [allowed, setAllowed] = useState(false);
+  const [error, setError] = useState('');
+  const query = useListings('map', filters, bounds);
+  const properties = uniqueProperties(query.data?.pages ?? []).filter((p) => point(p));
+  const clusters = groups(properties, region);
+  const total = query.data?.pages[0]?.meta.total;
+  const initialFit = useRef(false);
+  useEffect(() => {
+    if (!bounds) initialFit.current = false;
+    setSelected([]);
+  }, [bounds]);
+  const [ready, setReady] = useState(false);
+  function fit() {
+    const coords = properties.flatMap((p) => point(p) ?? []);
+    if (!coords.length || !ref.current) return;
+    const first = coords[0]!;
+    if (coords.every((c) => c.latitude === first.latitude && c.longitude === first.longitude)) {
+      ref.current.animateToRegion({ ...first, latitudeDelta: 0.07, longitudeDelta: 0.07 });
+    } else
+      ref.current.fitToCoordinates(coords, {
+        edgePadding: { top: 60, bottom: 55, left: 45, right: 45 },
+        animated: true,
+      });
+  }
+  useEffect(() => {
+    if (ready && !bounds && !initialFit.current && properties.length) {
+      initialFit.current = true;
+      fit();
+    }
   });
-
-  async function useMyLocation() {
-    setIsLocating(true);
-    setLocationError(null);
-
+  function search(next: Region) {
+    setSelected([]);
+    setBounds({
+      latitude: next.latitude,
+      longitude: next.longitude,
+      latitudeDelta: next.latitudeDelta,
+      longitudeDelta: next.longitudeDelta,
+    });
+    setError('');
+  }
+  async function locate() {
+    setLocating(true);
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
+      setAllowed(permission.granted);
       if (!permission.granted) {
-        setLocationError('Permita o acesso à localização para usar este recurso.');
+        setError('Localização desativada. Mova o mapa e busque na área desejada.');
         return;
       }
-
-      const current = await Location.getCurrentPositionAsync({
+      const { coords } = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
-      const nextRegion: Region = {
-        latitude: current.coords.latitude,
-        longitude: current.coords.longitude,
-        latitudeDelta: 0.12,
-        longitudeDelta: 0.12,
+      const next = {
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        latitudeDelta: 0.08,
+        longitudeDelta: 0.08,
       };
-
-      setMapRegion(nextRegion);
-      setRegion(nextRegion);
+      ref.current?.animateToRegion(next);
+      search(next);
     } catch {
-      setLocationError('Não foi possível obter sua localização.');
+      setError('Não foi possível obter sua localização.');
     } finally {
-      setIsLocating(false);
+      setLocating(false);
     }
   }
-
-  const properties = propertiesQuery.data?.data.filter(
-    (property) =>
-      property.latitude !== null &&
-      property.longitude !== null &&
-      Number.isFinite(Number(property.latitude)) &&
-      Number.isFinite(Number(property.longitude)),
-  ) ?? [];
-
   return (
-    <Screen scroll={false} contentStyle={styles.content}>
-      <View style={styles.topbar}>
-        <View style={styles.topbarText}>
-          <Text style={styles.title}>Imóveis no mapa</Text>
-          <Text style={styles.subtitle}>
-            {propertiesQuery.isFetching
-              ? 'Atualizando esta área...'
-              : `${propertiesQuery.data?.meta.total ?? properties.length} anúncio(s) nesta área`}
-          </Text>
-        </View>
-        <Button
-          label={isLocating ? 'Localizando...' : 'Minha localização'}
-          variant="secondary"
-          loading={isLocating}
-          onPress={() => void useMyLocation()}
-          style={styles.locationButton}
+    <Screen scroll={false} contentStyle={{ gap: 8, padding: 10 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+        <FilterButton />
+        <Chip label="Lista" onPress={() => router.navigate('/buscar')} />
+        <Chip
+          label={locating ? 'Localizando…' : 'Perto de mim'}
+          onPress={() => {
+            if (!locating) void locate();
+          }}
         />
       </View>
-
-      {locationError ? <Text style={styles.error}>{locationError}</Text> : null}
-
-      <View style={styles.mapShell}>
+      <CompareLink />
+      {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
+      <View
+        style={{
+          flex: 1,
+          borderRadius: 18,
+          overflow: 'hidden',
+          backgroundColor: colors.surfaceAlt,
+        }}
+      >
         <MapView
-          style={StyleSheet.absoluteFill}
-          initialRegion={initialRegion}
-          region={mapRegion}
-          onRegionChangeComplete={(nextRegion) => {
-            setMapRegion(nextRegion);
-            setRegion(nextRegion);
-          }}
-          showsUserLocation
+          style={{ flex: 1 }}
+          ref={ref}
+          initialRegion={bounds ?? brasil}
+          showsUserLocation={allowed}
           showsMyLocationButton={false}
+          onMapReady={() => setReady(true)}
+          onRegionChangeComplete={setRegion}
+          onPress={(e) => {
+            if (e.nativeEvent.action !== 'marker-press') setSelected([]);
+          }}
         >
-          {properties.map((property) => {
-            const value =
-              property.purpose === 'rent'
-                ? property.price_rent
-                : property.purpose === 'seasonal'
-                  ? property.price_seasonal_daily
-                  : property.price_sale;
-
+          {clusters.map(({ items, coordinate }) => {
+            const first = items[0]!;
             return (
               <Marker
-                key={property.id}
-                coordinate={{
-                  latitude: Number(property.latitude),
-                  longitude: Number(property.longitude),
-                }}
-                onCalloutPress={() =>
-                  router.push({
-                    pathname: '/imoveis/[id]',
-                    params: { id: String(property.id) },
-                  })
-                }
-                title={property.title}
-                description="Toque para abrir os detalhes"
+                key={first.id + '-' + items.length}
+                coordinate={coordinate}
+                stopPropagation
+                onPress={() => setSelected(items.map((p) => p.id))}
               >
-                <View style={styles.marker}>
-                  <Text style={styles.markerText}>{formatCurrency(value)}</Text>
+                <View
+                  style={{
+                    backgroundColor: selected.includes(first.id)
+                      ? colors.brand
+                      : colors.mapMarker,
+                    paddingHorizontal: 9,
+                    paddingVertical: 6,
+                    borderRadius: 16,
+                    borderWidth: 1,
+                    borderColor: 'white',
+                  }}
+                >
+                  <Text style={{ color: 'white', fontSize: 12, fontWeight: '800' }}>
+                    {items.length > 1 ? items.length + ' imóveis' : propertyPrice(first)}
+                  </Text>
                 </View>
               </Marker>
             );
           })}
         </MapView>
-
-        {propertiesQuery.isLoading ? (
-          <View style={styles.loadingOverlay}>
-            <ActivityIndicator size="large" color={colors.brand} />
-          </View>
+        <View style={{ position: 'absolute', top: 10, alignSelf: 'center' }}>
+          <Chip label="Buscar nesta área" onPress={() => search(region)} />
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+        {query.isFetching && <ActivityIndicator color={colors.brand} />}
+        <Text style={{ flex: 1, color: colors.textMuted }}>
+          {query.isError
+            ? 'Falha ao carregar o mapa'
+            : query.isLoading
+              ? 'Buscando…'
+              : total === 0
+                ? 'Nenhum anúncio encontrado'
+                : properties.length + ' no mapa de ' + total + ' resultados'}
+        </Text>
+        {query.isError ? (
+          <Chip
+            label="Tentar novamente"
+            onPress={() =>
+              void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())
+            }
+          />
+        ) : query.hasNextPage && !query.isFetching ? (
+          <Chip label="Mais" onPress={() => void query.fetchNextPage()} />
         ) : null}
-
-        {!propertiesQuery.isLoading && properties.length === 0 ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>Nenhum anúncio nesta área</Text>
-            <Text style={styles.emptyText}>Mova ou afaste o mapa para ampliar a busca.</Text>
-          </View>
+        {bounds ? (
+          <Chip
+            label="Todas as áreas"
+            onPress={() => {
+              initialFit.current = false;
+              setBounds(undefined);
+              setSelected([]);
+            }}
+          />
+        ) : properties.length > 0 ? (
+          <Chip label="Enquadrar" onPress={fit} />
         ) : null}
       </View>
-
-      <Pressable
-        onPress={() => router.push('/buscar')}
-        style={({ pressed }) => [styles.searchLink, pressed && styles.pressed]}
-      >
-        <Text style={styles.searchLinkText}>Abrir filtros completos</Text>
-      </Pressable>
+      {!!selected.length && (
+        <FlatList
+          horizontal
+          style={{ flexGrow: 0 }}
+          key={selected.join('-')}
+          data={properties.filter((p) => selected.includes(p.id))}
+          keyExtractor={(p) => String(p.id)}
+          contentContainerStyle={{ gap: 8 }}
+          renderItem={({ item: p }) => (
+            <View
+              style={{
+                width: 264,
+                borderRadius: 14,
+                backgroundColor: 'white',
+                overflow: 'hidden',
+              }}
+            >
+              <Pressable
+                accessibilityRole="button"
+                style={{ flexDirection: 'row', gap: 10, padding: 8 }}
+                onPress={() => router.push({ pathname: '/imoveis/[id]', params: { id: p.id } })}
+              >
+                {p.cover_photo?.url && (
+                  <Image
+                    source={{ uri: p.cover_photo.url }}
+                    style={{ width: 65, height: 65, borderRadius: 10 }}
+                  />
+                )}
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={{ fontWeight: '900' }}>{propertyPrice(p)}</Text>
+                  <Text numberOfLines={1}>{p.title}</Text>
+                  <Text numberOfLines={1} style={{ color: colors.textMuted }}>
+                    {propertyLocation(p)}
+                  </Text>
+                </View>
+              </Pressable>
+              <Actions property={p} />
+            </View>
+          )}
+        />
+      )}
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  content: {
-    paddingBottom: spacing.md,
-  },
-  topbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  topbarText: {
-    flex: 1,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 23,
-    fontWeight: '900',
-  },
-  subtitle: {
-    color: colors.textMuted,
-    fontSize: 13,
-    marginTop: spacing.xs,
-  },
-  locationButton: {
-    minHeight: 42,
-    paddingHorizontal: spacing.md,
-  },
-  error: {
-    color: colors.danger,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  mapShell: {
-    flex: 1,
-    overflow: 'hidden',
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceAlt,
-  },
-  marker: {
-    borderRadius: radius.pill,
-    borderWidth: 2,
-    borderColor: colors.white,
-    backgroundColor: colors.mapMarker,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-  },
-  markerText: {
-    color: colors.white,
-    fontSize: 11,
-    fontWeight: '900',
-  },
-  loadingOverlay: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.55)',
-  },
-  empty: {
-    position: 'absolute',
-    left: spacing.md,
-    right: spacing.md,
-    bottom: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: 'rgba(255,255,255,0.94)',
-    padding: spacing.md,
-  },
-  emptyTitle: {
-    color: colors.text,
-    fontWeight: '800',
-  },
-  emptyText: {
-    color: colors.textMuted,
-    fontSize: 13,
-    marginTop: spacing.xs,
-  },
-  searchLink: {
-    alignItems: 'center',
-    paddingVertical: spacing.sm,
-  },
-  searchLinkText: {
-    color: colors.brand,
-    fontWeight: '800',
-  },
-  pressed: {
-    opacity: 0.65,
-  },
-});
+export default function MapScreen() {
+  const filters = useSearch((s) => s.filters);
+  return <MapResults key={JSON.stringify(filters)} filters={filters} />;
+}
