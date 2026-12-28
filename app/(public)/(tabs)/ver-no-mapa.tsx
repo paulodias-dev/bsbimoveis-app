@@ -3,7 +3,14 @@ import { propertyMapAvailable } from '@/components/maps/availability';
 import { StateView } from '@/components/ui/StateView';
 import { useEffect, useRef, useState } from 'react';
 import { Text } from '@/components/ui/Kit';
-import { ActivityIndicator, FlatList, Image, Pressable, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Image,
+  Pressable,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import MapView, { Marker, type Region } from '@/components/maps/NativeMap';
 import * as Location from 'expo-location';
@@ -27,6 +34,7 @@ function MapResults({ filters }: { filters: Filters }) {
   const { bounds, setBounds } = useSearch();
   const [region, setRegion] = useState(bounds ?? brasil);
   const [selected, setSelected] = useState<number[]>([]);
+  const [selectedMarkerKey, setSelectedMarkerKey] = useState<string>();
   const [locating, setLocating] = useState(false);
   const [allowed, setAllowed] = useState(false);
   const [error, setError] = useState('');
@@ -36,6 +44,8 @@ function MapResults({ filters }: { filters: Filters }) {
   const properties = uniqueProperties(query.data?.pages ?? []).filter((p) => point(p));
   const clusters = groups(properties, region);
   const total = query.data?.pages[0]?.meta.total;
+  const { width: windowWidth } = useWindowDimensions();
+  const previewWidth = Math.min(Math.max(windowWidth - 44, 270), 360);
   function fit() {
     const coords = properties.flatMap((p) => point(p) ?? []);
     if (!coords.length || !ref.current) return;
@@ -56,6 +66,7 @@ function MapResults({ filters }: { filters: Filters }) {
     if (bounds && ready) ref.current?.animateToRegion(bounds, 250);
     if (!bounds) initialFit.current = false;
     setSelected([]);
+    setSelectedMarkerKey(undefined);
   }, [bounds, ready]);
   useEffect(() => {
     if (ready && !bounds && !initialFit.current && properties.length) {
@@ -65,6 +76,7 @@ function MapResults({ filters }: { filters: Filters }) {
   });
   function search(next: Region) {
     setSelected([]);
+    setSelectedMarkerKey(undefined);
     setBounds({
       latitude: next.latitude,
       longitude: next.longitude,
@@ -150,29 +162,44 @@ function MapResults({ filters }: { filters: Filters }) {
           onMapReady={() => setReady(true)}
           onRegionChangeComplete={setRegion}
           onPress={(e) => {
-            if (e.nativeEvent.action !== 'marker-press') setSelected([]);
+            if (e.nativeEvent.action !== 'marker-press') {
+              setSelected([]);
+              setSelectedMarkerKey(undefined);
+            }
           }}
         >
           {clusters.map(({ items, coordinate }) => {
             const first = items[0]!;
+            const markerKey = first.id + '-' + items.length;
+            const active = selectedMarkerKey === markerKey;
             return (
               <Marker
-                key={first.id + '-' + items.length}
+                key={markerKey}
                 coordinate={coordinate}
                 stopPropagation
-                onPress={() => setSelected(items.map((p) => p.id))}
+                zIndex={active ? 10 : 1}
+                onPress={() => {
+                  setSelected(items.map((p) => p.id));
+                  setSelectedMarkerKey(markerKey);
+                }}
               >
                 <View
                   style={{
-                    backgroundColor: selected.includes(first.id) ? colors.brand : colors.mapMarker,
+                    backgroundColor: active ? colors.brand : colors.mapMarker,
                     paddingHorizontal: 10,
                     paddingVertical: 7,
                     borderRadius: 18,
-                    borderWidth: 1,
-                    borderColor: 'white',
+                    borderWidth: active ? 2 : 1,
+                    borderColor: active ? '#D1FADF' : 'white',
+                    shadowColor: colors.brandDark,
+                    shadowOpacity: active ? 0.35 : 0,
+                    shadowRadius: active ? 5 : 0,
+                    shadowOffset: { width: 0, height: 2 },
+                    elevation: active ? 5 : 0,
+                    transform: [{ scale: active ? 1.08 : 1 }],
                   }}
                 >
-                  <Text style={{ color: 'white', fontSize: 12, fontWeight: '700' }}>
+                  <Text style={{ color: 'white', fontSize: active ? 13 : 12, fontWeight: '700' }}>
                     {items.length > 1 ? items.length + ' imóveis' : propertyPrice(first)}
                   </Text>
                 </View>
@@ -201,26 +228,29 @@ function MapResults({ filters }: { filters: Filters }) {
                     })
                   }
                   style={{
-                    width: 270,
-                    padding: 8,
-                    borderRadius: 16,
+                    width: previewWidth,
+                    minHeight: 112,
+                    padding: 10,
+                    borderRadius: 18,
                     backgroundColor: 'white',
                     flexDirection: 'row',
-                    gap: 10,
+                    gap: 12,
                     alignItems: 'center',
+                    borderWidth: 1,
+                    borderColor: colors.brandSoft,
                   }}
                 >
                   {p.cover_photo?.url ? (
                     <Image
                       source={{ uri: p.cover_photo.url }}
-                      style={{ width: 64, height: 64, borderRadius: 10 }}
+                      style={{ width: 88, height: 88, borderRadius: 13 }}
                     />
                   ) : (
                     <View
                       style={{
-                        width: 64,
-                        height: 64,
-                        borderRadius: 10,
+                        width: 88,
+                        height: 88,
+                        borderRadius: 13,
                         backgroundColor: colors.surfaceAlt,
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -230,11 +260,11 @@ function MapResults({ filters }: { filters: Filters }) {
                     </View>
                   )}
                   <View style={{ flex: 1, gap: 3 }}>
-                    <Text style={{ fontWeight: '700', fontSize: 17 }}>{propertyPrice(p)}</Text>
-                    <Text numberOfLines={1} style={{ fontWeight: '600' }}>
+                    <Text style={{ fontWeight: '800', fontSize: 19 }}>{propertyPrice(p)}</Text>
+                    <Text numberOfLines={2} style={{ fontWeight: '700', fontSize: 14 }}>
                       {p.title}
                     </Text>
-                    <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12 }}>
+                    <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 13 }}>
                       {propertyLocation(p)}
                     </Text>
                   </View>

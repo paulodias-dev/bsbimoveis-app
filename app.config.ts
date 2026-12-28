@@ -59,7 +59,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       './plugins/withAndroidProguardRules',
       [
         'expo-splash-screen',
-        { image: './assets/splash.png', imageWidth: 156, backgroundColor: '#ffffff' },
+        { backgroundColor: '#ffffff' },
       ],
       [
         'react-native-maps',

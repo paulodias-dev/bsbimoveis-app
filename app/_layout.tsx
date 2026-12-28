@@ -1,5 +1,6 @@
 import { useLoadResultView } from '@/features/discovery/viewPreference';
 import { useLoadPreferences } from '@/components/ui/Kit';
+import { AppSplash } from '@/components/ui/AppSplash';
 import {
   useFonts,
   Inter_400Regular,
@@ -8,6 +9,8 @@ import {
   Inter_800ExtraBold,
 } from '@expo-google-fonts/inter';
 import type { ErrorBoundaryProps } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect, useState } from 'react';
 import { SafeAreaView, Text, Pressable } from 'react-native';
 import 'react-native-gesture-handler';
 
@@ -16,7 +19,11 @@ import { StatusBar } from 'expo-status-bar';
 import { AppProviders } from '@/providers/AppProviders';
 import { colors, typeScale } from '@/theme/tokens';
 
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
 export const unstable_settings = { anchor: '(public)' };
+
+const MINIMUM_SPLASH_TIME = 1_150;
 
 export default function RootLayout() {
   useLoadPreferences();
@@ -27,7 +34,23 @@ export default function RootLayout() {
     Inter_700Bold,
     Inter_800ExtraBold,
   });
-  if (!loaded && !error) return null;
+  const [minimumSplashTimeElapsed, setMinimumSplashTimeElapsed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const timer = setTimeout(() => {
+      if (active) setMinimumSplashTimeElapsed(true);
+    }, MINIMUM_SPLASH_TIME);
+
+    void SplashScreen.hideAsync().catch(() => undefined);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, []);
+
+  if (!(loaded || error) || !minimumSplashTimeElapsed) return <AppSplash />;
+
   return (
     <AppProviders>
       <StatusBar style="dark" />
