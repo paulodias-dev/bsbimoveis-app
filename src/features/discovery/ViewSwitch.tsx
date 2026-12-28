@@ -1,12 +1,27 @@
 import { View, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Text } from '@/components/ui/Kit';
+import { Text, feedback } from '@/components/ui/Kit';
 import { colors } from '@/theme/tokens';
+import { setResultView, useResultView } from './viewPreference';
 
-export function ViewSwitch({ mode }: { mode: 'list' | 'map' }) {
+const views = [
+  { id: 'list', label: 'Lista', icon: 'list-outline' },
+  { id: 'grid', label: 'Grade', icon: 'grid-outline' },
+  { id: 'map', label: 'Mapa', icon: 'map-outline' },
+] as const;
+export function ViewSwitch({
+  mode,
+  compact = false,
+}: {
+  mode: 'list' | 'grid' | 'map';
+  compact?: boolean;
+}) {
+  const preference = useResultView((s) => s.mode);
+  const selected = mode === 'map' ? 'map' : preference;
   return (
     <View
+      accessibilityRole="tablist"
       style={{
         flexDirection: 'row',
         backgroundColor: colors.surfaceAlt,
@@ -15,40 +30,52 @@ export function ViewSwitch({ mode }: { mode: 'list' | 'map' }) {
         alignSelf: 'flex-start',
       }}
     >
-      {(['list', 'map'] as const).map((item) => (
+      {views.map((item) => (
         <Pressable
-          key={item}
-          accessibilityRole="button"
-          accessibilityLabel={item === 'list' ? 'Ver em lista' : 'Ver no mapa'}
-          accessibilityState={{ selected: mode === item }}
+          key={item.id}
+          accessibilityRole="tab"
+          accessibilityLabel={
+            item.id === 'map' ? 'Ver no mapa' : 'Ver em ' + item.label.toLowerCase()
+          }
+          accessibilityState={{ selected: selected === item.id }}
+          aria-selected={selected === item.id}
           onPress={() => {
-            if (mode !== item) router.navigate(item === 'list' ? '/buscar' : '/ver-no-mapa');
+            if (selected === item.id) return;
+            feedback();
+            if (item.id === 'map') router.navigate('/ver-no-mapa');
+            else {
+              setResultView(item.id);
+              if (mode === 'map') router.navigate('/buscar');
+            }
           }}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 5,
-            minHeight: 38,
-            paddingHorizontal: 12,
+            gap: 4,
+            minHeight: 40,
+            paddingHorizontal: compact ? 10 : 8,
+            minWidth: compact ? 44 : undefined,
             borderRadius: 13,
-            backgroundColor: mode === item ? colors.brand : 'transparent',
+            backgroundColor: selected === item.id ? colors.brand : 'transparent',
           }}
         >
           <Ionicons
-            name={item === 'list' ? 'list-outline' : 'map-outline'}
+            name={item.icon}
             size={18}
-            color={mode === item ? 'white' : colors.textMuted}
+            color={selected === item.id ? 'white' : colors.textMuted}
           />
-          <Text
-            style={{
-              fontSize: 14,
-              fontWeight: '600',
-              color: mode === item ? 'white' : colors.text,
-            }}
-          >
-            {item === 'list' ? 'Lista' : 'Mapa'}
-          </Text>
+          {!compact && (
+            <Text
+              style={{
+                fontSize: 13,
+                fontWeight: '600',
+                color: selected === item.id ? 'white' : colors.text,
+              }}
+            >
+              {item.label}
+            </Text>
+          )}
         </Pressable>
       ))}
     </View>

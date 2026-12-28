@@ -20,7 +20,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - name: Validate Java toolchain
         run: npm run java:check
       - name: TypeScript
@@ -36,6 +36,8 @@ jobs:
       - name: Enforce TypeScript result
         if: steps.typecheck.outcome == 'failure'
         run: exit 1
+      - name: Unit tests
+        run: npm test
       - name: Expo Doctor
         id: doctor
         continue-on-error: true

@@ -1,3 +1,4 @@
+import { useLoadResultView } from '@/features/discovery/viewPreference';
 import { useLoadPreferences } from '@/components/ui/Kit';
 import {
   useFonts,
@@ -19,6 +20,7 @@ export const unstable_settings = { anchor: '(public)' };
 
 export default function RootLayout() {
   useLoadPreferences();
+  useLoadResultView();
   const [loaded, error] = useFonts({
     Inter_400Regular,
     Inter_600SemiBold,

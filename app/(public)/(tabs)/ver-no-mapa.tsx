@@ -16,7 +16,12 @@ import { useListings, useSearch } from '@/features/discovery/queries';
 import { colors } from '@/theme/tokens';
 import { propertyPrice, propertyLocation } from '@/utils/format';
 
-const brasil: Region = { latitude: -14, longitude: -52, latitudeDelta: 47, longitudeDelta: 47 };
+const brasil: Region = {
+  latitude: -14,
+  longitude: -52,
+  latitudeDelta: 47,
+  longitudeDelta: 47,
+};
 function MapResults({ filters }: { filters: Filters }) {
   const ref = useRef<MapView>(null);
   const { bounds, setBounds } = useSearch();
@@ -36,7 +41,11 @@ function MapResults({ filters }: { filters: Filters }) {
     if (!coords.length || !ref.current) return;
     const first = coords[0]!;
     if (coords.every((c) => c.latitude === first.latitude && c.longitude === first.longitude))
-      ref.current.animateToRegion({ ...first, latitudeDelta: 0.07, longitudeDelta: 0.07 });
+      ref.current.animateToRegion({
+        ...first,
+        latitudeDelta: 0.07,
+        longitudeDelta: 0.07,
+      });
     else
       ref.current.fitToCoordinates(coords, {
         edgePadding: { top: 65, bottom: 180, left: 40, right: 40 },
@@ -95,7 +104,7 @@ function MapResults({ filters }: { filters: Filters }) {
   return (
     <Screen scroll={false} contentStyle={{ gap: 8, padding: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <ViewSwitch mode="map" />
+        <ViewSwitch mode="map" compact />
         <FilterButton />
         <Pressable
           accessibilityRole="button"
@@ -155,9 +164,7 @@ function MapResults({ filters }: { filters: Filters }) {
               >
                 <View
                   style={{
-                    backgroundColor: selected.includes(first.id)
-                      ? colors.brand
-                      : colors.mapMarker,
+                    backgroundColor: selected.includes(first.id) ? colors.brand : colors.mapMarker,
                     paddingHorizontal: 10,
                     paddingVertical: 7,
                     borderRadius: 18,
@@ -188,7 +195,10 @@ function MapResults({ filters }: { filters: Filters }) {
                 <Pressable
                   accessibilityRole="button"
                   onPress={() =>
-                    router.push({ pathname: '/imoveis/[id]', params: { id: p.id } })
+                    router.push({
+                      pathname: '/imoveis/[id]',
+                      params: { id: p.id },
+                    })
                   }
                   style={{
                     width: 270,
