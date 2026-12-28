@@ -1,10 +1,13 @@
+import { Brand } from '@/components/ui/Kit';
+import { useLocalSearchParams } from 'expo-router';
 import { PasswordField } from '@/components/ui/PasswordField';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { backOrHome } from '@/navigation/publicNavigation';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -31,6 +34,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export default function LoginScreen() {
+  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   const { login, socialLogin } = useAuth();
   const [message, setMessage] = useState<string | null>(null);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
@@ -84,17 +88,13 @@ export default function LoginScreen() {
 
   return (
     <Screen>
+      <Brand />
       <PageHeader
         eyebrow="Painel do anunciante"
         title="Entre na sua conta"
-        description="Gerencie anúncios, favoritos, assinatura e desempenho."
+        description="Acesse seus favoritos e anúncios."
       />
 
-      <Button
-        label="Continuar como visitante"
-        variant="secondary"
-        onPress={() => backOrHome(router)}
-      />
       <Card>
         <View style={styles.form}>
           {googleEnabled && (
@@ -182,9 +182,16 @@ export default function LoginScreen() {
         <Button
           label="Criar conta"
           variant="secondary"
-          onPress={() => router.push('/cadastro')}
+          onPress={() =>
+            router.push({ pathname: '/cadastro', params: { returnTo: returnTo ?? '/conta' } })
+          }
         />
       </View>
+      <Button
+        label="Continuar como visitante"
+        variant="secondary"
+        onPress={() => backOrHome(router)}
+      />
     </Screen>
   );
 }

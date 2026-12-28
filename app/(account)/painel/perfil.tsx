@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { StyleSheet } from 'react-native';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Screen } from '@/components/ui/Screen';
@@ -28,7 +29,8 @@ export default function ProfileScreen() {
       .catch((error) => {
         if (!active) return;
         setFeedback({
-          message: error instanceof Error ? error.message : 'Não foi possível carregar o perfil.',
+          message:
+            error instanceof Error ? error.message : 'Não foi possível carregar o perfil.',
           tone: 'error',
         });
       })
@@ -85,11 +87,7 @@ export default function ProfileScreen() {
         </Card>
       ) : null}
 
-      <AvatarEditor
-        profile={profile}
-        onUpdated={handleUpdated}
-        onFeedback={handleFeedback}
-      />
+      <AvatarEditor profile={profile} onUpdated={handleUpdated} onFeedback={handleFeedback} />
       <ProfileForm
         key={`${profile.id}-${profile.name}-${profile.avatar_path ?? ''}`}
         profile={profile}

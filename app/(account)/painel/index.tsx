@@ -4,7 +4,8 @@ import { useListings } from '@/features/discovery/queries';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Screen } from '@/components/ui/Screen';
@@ -134,21 +135,17 @@ export default function DashboardScreen() {
       }}
     >
       <GlassCard style={styles.heroCard} intensity={66}>
-        <View style={styles.heroGlow} />
         <View style={styles.heroTopline}>
           <View style={styles.liveBadge}>
             <View style={styles.liveDot} />
-            <Text style={styles.liveText}>OPERAÇÃO ATIVA</Text>
+            <Text style={styles.liveText}>MEUS ANÚNCIOS</Text>
           </View>
           <Text style={styles.today}>{todayLabel()}</Text>
         </View>
         <Text style={styles.greeting}>
           {greeting()}, {firstName}.
         </Text>
-        <Text style={styles.heroDescription}>
-          Sua carteira está sincronizada. Veja o que exige atenção e continue a gestão sem sair
-          do aplicativo.
-        </Text>
+        <Text style={styles.heroDescription}>Confira o resumo da sua carteira.</Text>
         <View style={styles.heroHighlights}>
           <View style={styles.heroHighlight}>
             <Text style={styles.heroHighlightValue}>{summary.pending}</Text>
@@ -199,7 +196,7 @@ export default function DashboardScreen() {
           label="Imóveis"
           value={properties.length}
           caption={`${summary.drafts} rascunho(s)`}
-          accent="#3157FF"
+          accent="#06824A"
         />
         <MetricCard
           icon="checkmark-circle-outline"
@@ -213,7 +210,7 @@ export default function DashboardScreen() {
           label="Visualizações"
           value={summary.views}
           caption="Alcance acumulado"
-          accent="#7A5AF8"
+          accent="#182741"
         />
         <MetricCard
           icon="heart-outline"
@@ -241,9 +238,9 @@ export default function DashboardScreen() {
         />
         <QuickAction
           icon="business-outline"
-          title="Minha carteira"
+          title="Meus anúncios"
           description="Edite e publique"
-          onPress={() => router.push('/painel/imoveis')}
+          onPress={() => router.dismissTo('/anuncios')}
         />
         <QuickAction
           icon="stats-chart-outline"
@@ -326,7 +323,7 @@ export default function DashboardScreen() {
               : 'Nenhum anúncio aguardando aprovação.'
           }
           tone={summary.pending ? 'warning' : 'success'}
-          onPress={() => router.push('/painel/imoveis')}
+          onPress={() => router.dismissTo('/anuncios')}
         />
         <View style={styles.attentionDivider} />
         <AttentionItem
@@ -355,7 +352,7 @@ export default function DashboardScreen() {
           <Text style={styles.sectionEyebrow}>ATIVIDADE</Text>
           <Text style={styles.sectionTitle}>Imóveis atualizados</Text>
         </View>
-        <Pressable onPress={() => router.push('/painel/imoveis')} style={styles.sectionLink}>
+        <Pressable onPress={() => router.dismissTo('/anuncios')} style={styles.sectionLink}>
           <Text style={styles.sectionLinkText}>Ver todos</Text>
           <Ionicons name="arrow-forward" size={14} color={colors.brand} />
         </Pressable>
@@ -563,7 +560,7 @@ function RecentProperty({ property }: { property: Property }) {
 
 const styles = StyleSheet.create({
   heroCard: {
-    backgroundColor: 'rgba(19,39,86,0.88)',
+    backgroundColor: 'rgba(24,39,65,0.88)',
     borderColor: 'rgba(255,255,255,0.30)',
   },
   heroGlow: {
@@ -573,7 +570,7 @@ const styles = StyleSheet.create({
     borderRadius: 105,
     right: -75,
     top: -105,
-    backgroundColor: 'rgba(91,124,255,0.42)',
+    backgroundColor: 'rgba(6,130,74,0.42)',
   },
   heroTopline: {
     flexDirection: 'row',
@@ -597,7 +594,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#6CE9A6',
   },
   liveText: {
-    color: '#D5DCFF',
+    color: '#B8E3C9',
     fontSize: 9,
     fontWeight: '900',
     letterSpacing: 0.8,
@@ -772,7 +769,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     marginTop: 3,
   },
-  quickDescriptionPrimary: { color: '#D5DCFF' },
+  quickDescriptionPrimary: { color: '#B8E3C9' },
   quickArrow: {
     position: 'absolute',
     right: spacing.md,
@@ -807,7 +804,7 @@ const styles = StyleSheet.create({
     height: 9,
     borderRadius: radius.pill,
     overflow: 'hidden',
-    backgroundColor: 'rgba(49,87,255,0.10)',
+    backgroundColor: 'rgba(6,130,74,0.10)',
     marginTop: spacing.lg,
   },
   progressFill: {

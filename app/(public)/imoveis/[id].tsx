@@ -1,3 +1,13 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, Linking } from 'react-native';
+import { useState } from 'react';
+import { Row } from '@/components/ui/Kit';
+import { backOrHome } from '@/navigation/publicNavigation';
+import { point, emptyFilters } from '@/features/discovery/model';
+import { useListings } from '@/features/discovery/queries';
+import type { Property } from '@/types/api';
+import { PropertyCard } from '@/components/properties/PropertyCard';
+import { formatCurrency } from '@/utils/format';
 import { Gallery } from '@/components/properties/Gallery';
 import { ApiRequestError } from '@/types/api';
 import { useScope } from '@/features/discovery/queries';
@@ -6,7 +16,8 @@ import { useListing } from '@/features/discovery/queries';
 import { Contact } from '@/features/commerce/Contact';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { Alert, Share, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { Alert, Share, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
@@ -20,6 +31,7 @@ import { propertyLocation, propertyPrice, purposeLabel } from '@/utils/format';
 export default function PropertyDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const owner = useScope();
+  const [expanded, expand] = useState(false);
   const propertyId = Number(id);
   const propertyQuery = useListing(propertyId);
   const property = propertyQuery.data?.data;
@@ -70,8 +82,70 @@ export default function PropertyDetailsScreen() {
     );
   }
 
+  const contact = { id: property.id, advertiser: property.user_id, title: property.title };
+  const geo = point(property);
+  const info = [
+    ['resize-outline', property.area_useful ?? property.area_total, 'm²'],
+    ['bed-outline', property.bedrooms, 'quartos'],
+    ['car-outline', property.parking_spaces, 'vagas'],
+  ] as const;
+  const circle = {
+    backgroundColor: 'white',
+    borderRadius: 23,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  } as const;
+  const description = property.description?.trim() || 'Descrição ainda não informada.';
   return (
-    <Screen>
+    <Screen
+      contentStyle={{ paddingTop: 0 }}
+      footer={
+        owner === property.user_id ? (
+          <Button label="Meus anúncios" onPress={() => router.navigate('/anuncios')} />
+        ) : (
+          <Contact key={owner + '-' + property.id} {...contact} />
+        )
+      }
+    >
+      <View style={{ marginHorizontal: -16 }}>
+        <Gallery key={property.id} photos={photos} />
+        <View
+          style={{
+            position: 'absolute',
+            top: 12,
+            left: 12,
+            right: 12,
+            flexDirection: 'row',
+            gap: 10,
+          }}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Voltar"
+            style={circle}
+            onPress={() => backOrHome(router)}
+          >
+            <Ionicons name="arrow-back" size={23} color={colors.text} />
+          </Pressable>
+          <View style={{ flex: 1 }} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Compartilhar anúncio"
+            style={circle}
+            onPress={() =>
+              void Share.share({
+                title: property.title,
+                message: property.title + '\n' + env.frontendUrl + '/imoveis/' + property.id,
+              }).catch(() => Alert.alert('Falha ao compartilhar.'))
+            }
+          >
+            <Ionicons name="share-outline" size={22} color={colors.text} />
+          </Pressable>
+          <Actions only="heart" property={property} />
+        </View>
+      </View>
       {propertyQuery.isRefetchError && (
         <Button
           variant="secondary"
@@ -79,37 +153,53 @@ export default function PropertyDetailsScreen() {
           onPress={() => void propertyQuery.refetch()}
         />
       )}
-      <View style={styles.header}>
-        <Text style={styles.badge}>{purposeLabel(property.purpose)}</Text>
-        <Text style={styles.title}>{property.title}</Text>
-        <Text style={styles.location}>
-          {propertyLocation(property) || 'Localização não informada'}
+      <View style={{ gap: 6 }}>
+        <Text style={{ fontSize: 30, fontWeight: '800', letterSpacing: -0.9 }}>
+          {propertyPrice(property)}
         </Text>
-        <Text style={styles.price}>{propertyPrice(property)}</Text>
+        <Text accessibilityRole="header" style={{ fontSize: 21, fontWeight: '700' }}>
+          {property.title}
+        </Text>
+        <Text style={styles.location}>
+          {purposeLabel(property.purpose)} · {propertyLocation(property)}
+        </Text>
       </View>
-
-      <Gallery key={property.id} photos={photos} />
-      <View style={styles.actions}>
-        <Actions property={property} />
-        <CompareLink />
-        <Button
-          label="Compartilhar anúncio"
-          variant="secondary"
-          onPress={() =>
-            void Share.share({
-              title: property.title,
-              message: `${property.title}\n${env.frontendUrl}/imoveis/${property.id}`,
-            }).catch(() => Alert.alert('Não foi possível compartilhar o anúncio.'))
-          }
-        />
-        <Contact
-          key={owner + '-' + property.id}
-          id={property.id}
-          title={property.title}
-          advertiser={property.user_id}
-        />
+      <View
+        style={{
+          flexDirection: 'row',
+          paddingVertical: 16,
+          borderBottomWidth: 1,
+          borderColor: colors.border,
+        }}
+      >
+        {info.map(([icon, n, label]) => (
+          <View key={label} style={{ flex: 1, gap: 6, alignItems: 'center' }}>
+            <Ionicons name={icon} size={23} color={colors.text} />
+            <Text style={{ fontWeight: '600' }}>
+              {n ?? '—'} {Number(n) === 1 ? label.replace(/s$/, '') : label}
+            </Text>
+          </View>
+        ))}
       </View>
-
+      <View style={{ gap: 8 }}>
+        <Text style={styles.sectionTitle}>Sobre o imóvel</Text>
+        <Text
+          style={styles.description}
+          numberOfLines={expanded || description.length <= 100 ? undefined : 4}
+        >
+          {description}
+        </Text>
+        {description.length > 100 && (
+          <Pressable onPress={() => expand(!expanded)} accessibilityRole="button" hitSlop={10}>
+            <Text style={{ color: colors.brand, fontWeight: '700' }}>
+              {expanded ? 'Ler menos' : 'Ler mais'}
+            </Text>
+          </Pressable>
+        )}
+      </View>
+      <Contact key={'alert-' + owner + '-' + property.id} alertOnly {...contact} />
+      <Actions only="compare" property={property} />
+      <CompareLink />
       <Card>
         <Text style={styles.sectionTitle}>Características</Text>
         <View style={styles.specGrid}>
@@ -132,15 +222,15 @@ export default function PropertyDetailsScreen() {
         </View>
       </Card>
 
-      <Card>
-        <Text style={styles.sectionTitle}>Descrição</Text>
-        <Text style={styles.description}>
-          {property.description?.trim() ||
-            'O anunciante ainda não informou uma descrição detalhada.'}
-        </Text>
-      </Card>
-
-      {property.amenities.length > 0 ? (
+      {(property.condo_fee != null || property.iptu != null) && (
+        <Card>
+          {property.condo_fee != null && (
+            <Text>Condomínio · {formatCurrency(property.condo_fee)}</Text>
+          )}
+          {property.iptu != null && <Text>IPTU · {formatCurrency(property.iptu)}</Text>}
+        </Card>
+      )}
+      {property.amenities?.length > 0 ? (
         <Card>
           <Text style={styles.sectionTitle}>Comodidades</Text>
           <View style={styles.amenities}>
@@ -152,10 +242,57 @@ export default function PropertyDetailsScreen() {
           </View>
         </Card>
       ) : null}
+      {geo && (
+        <Row
+          icon="map-outline"
+          label="Ver localização no mapa"
+          caption={propertyLocation(property)}
+          onPress={() =>
+            void Linking.openURL(
+              'https://www.google.com/maps/search/?api=1&query=' +
+                geo.latitude +
+                ',' +
+                geo.longitude,
+            ).catch(() => Alert.alert('Mapa indisponível.'))
+          }
+        />
+      )}
+      {property.user && (
+        <Card>
+          <Text style={{ fontWeight: '700', fontSize: 17 }}>Anunciante</Text>
+          <Text>{property.user.company_name || property.user.name}</Text>
+          {!!property.user.creci && <Text>CRECI {property.user.creci}</Text>}
+        </Card>
+      )}
+      {property.city && <Similar p={property} />}
     </Screen>
   );
 }
 
+function Similar({ p }: { p: Property }) {
+  const query = useListings('results', {
+    ...emptyFilters,
+    city: p.city ?? '',
+    state: p.state ?? '',
+    purpose: p.purpose,
+    category_id: p.category_id ? String(p.category_id) : '',
+  });
+  const options = query.data?.pages[0]?.data.filter((v) => v.id !== p.id).slice(0, 3);
+  if (!options?.length) return null;
+  return (
+    <>
+      <Text style={styles.sectionTitle}>Imóveis semelhantes</Text>
+      {options.map((item) => (
+        <PropertyCard
+          compact
+          key={item.id}
+          property={item}
+          onPress={() => router.push({ pathname: '/imoveis/[id]', params: { id: item.id } })}
+        />
+      ))}
+    </>
+  );
+}
 const styles = StyleSheet.create({
   header: {
     gap: spacing.sm,

@@ -1,4 +1,6 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { Skeleton } from './Kit';
+import { Text } from '@/components/ui/Kit';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { colors, spacing } from '@/theme/tokens';
 import { Button } from './Button';
 
@@ -17,13 +19,19 @@ export function StateView({
   actionLabel,
   onAction,
 }: StateViewProps) {
+  if (loading)
+    return (
+      <View style={{ gap: 10 }}>
+        <Skeleton />
+        <Text style={styles.description}>{title}</Text>
+      </View>
+    );
   return (
     <View
       accessibilityLiveRegion="polite"
       accessibilityState={{ busy: loading }}
       style={styles.container}
     >
-      {loading ? <ActivityIndicator size="large" color={colors.brand} /> : null}
       <Text style={styles.title}>{title}</Text>
       {description ? <Text style={styles.description}>{description}</Text> : null}
       {actionLabel && onAction ? (

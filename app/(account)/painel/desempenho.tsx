@@ -1,6 +1,10 @@
+import { useLeads } from '@/features/commerce/queries';
+import { Row } from '@/components/ui/Kit';
+import { status } from '@/features/properties/portfolio';
 import { router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
-import { StyleSheet, Text, View, type DimensionValue } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { StyleSheet, View, type DimensionValue } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -44,11 +48,13 @@ function getMonthBuckets() {
 }
 
 function percentage(value: number, maximum: number, minimum = 3): DimensionValue {
+  if (!value) return '0%';
   const result = maximum > 0 ? Math.max(minimum, (value / maximum) * 100) : minimum;
   return `${Math.min(result, 100)}%`;
 }
 
 export default function PerformanceScreen() {
+  const leads = useLeads();
   const { properties, isLoading, hydrate } = usePainelStore();
 
   useEffect(() => {
@@ -56,16 +62,20 @@ export default function PerformanceScreen() {
   }, [hydrate]);
 
   const metrics = useMemo(() => {
-    const totalViews = properties.reduce((sum, property) => sum + (property.views_count ?? 0), 0);
+    const totalViews = properties.reduce(
+      (sum, property) => sum + (property.views_count ?? 0),
+      0,
+    );
     const totalFavorites = properties.reduce(
       (sum, property) => sum + (property.favorites_count ?? 0),
       0,
     );
     const published = properties.filter(
-      (property) => property.publication_status === 'approved' && (property.is_published ?? true),
+      (property) =>
+        property.publication_status === 'approved' && (property.is_published ?? true),
     ).length;
-    const paused = properties.filter(
-      (property) => property.publication_status === 'paused' || property.is_published === false,
+    const paused = properties.filter((property) =>
+      ['paused', 'hidden'].includes(status(property)),
     ).length;
     const review = properties.filter(
       (property) => property.publication_status === 'pending_review',
@@ -77,7 +87,8 @@ export default function PerformanceScreen() {
             properties.length,
         )
       : 0;
-    const intentRate = totalViews > 0 ? Math.round((totalFavorites / totalViews) * 1000) / 10 : 0;
+    const intentRate =
+      totalViews > 0 ? Math.round((totalFavorites / totalViews) * 1000) / 10 : 0;
     return {
       totalViews,
       totalFavorites,
@@ -132,27 +143,59 @@ export default function PerformanceScreen() {
       <PageHeader
         eyebrow="Business intelligence"
         title="Desempenho dos anúncios"
-        description="Leia alcance, intenção, qualidade de cadastro e gargalos de publicação."
+        description="Veja como os visitantes interagem com seus imóveis."
       />
 
+      <Row
+        tone="accent"
+        icon="chatbubbles-outline"
+        label={leads.data ? leads.data.length + ' contatos recebidos' : 'Ver contatos'}
+        onPress={() => router.push('/painel/mensagens')}
+      />
       <View style={styles.metricsGrid}>
-        <Metric label="Visualizações" value={String(metrics.totalViews)} description="Soma real da carteira." />
-        <Metric label="Favoritos" value={String(metrics.totalFavorites)} description="Sinais de interesse." />
-        <Metric label="Taxa de intenção" value={`${metrics.intentRate}%`} description="Favoritos sobre views." />
-        <Metric label="Qualidade média" value={`${metrics.averageQuality}%`} description="Fotos, texto e localização." />
+        <Metric
+          label="Visualizações"
+          value={String(metrics.totalViews)}
+          description="Em todos os anúncios."
+        />
+        <Metric
+          label="Favoritos"
+          value={String(metrics.totalFavorites)}
+          description="Sinais de interesse."
+        />
+        <Metric
+          label="Taxa de intenção"
+          value={`${metrics.intentRate}%`}
+          description="Favoritos por visualização."
+        />
+        <Metric
+          label="Qualidade média"
+          value={`${metrics.averageQuality}%`}
+          description="Fotos, texto e localização."
+        />
       </View>
 
       <Card style={styles.chartCard}>
         <View style={styles.sectionHeader}>
           <View style={styles.sectionCopy}>
-            <Text style={styles.sectionTitle}>Evolução de alcance e intenção</Text>
-            <Text style={styles.sectionDescription}>Dados agrupados pelos imóveis criados nos últimos meses.</Text>
+            <Text style={styles.sectionTitle}>Alcance por mês de cadastro</Text>
+            <Text style={styles.sectionDescription}>
+              Totais acumulados pelos anúncios criados em cada mês.
+            </Text>
           </View>
-          <View style={styles.periodBadge}><Text style={styles.periodText}>6 MESES</Text></View>
+          <View style={styles.periodBadge}>
+            <Text style={styles.periodText}>6 MESES</Text>
+          </View>
         </View>
         <View style={styles.legend}>
-          <View style={styles.legendItem}><View style={styles.viewsDot} /><Text style={styles.legendText}>Visualizações</Text></View>
-          <View style={styles.legendItem}><View style={styles.favoritesDot} /><Text style={styles.legendText}>Favoritos</Text></View>
+          <View style={styles.legendItem}>
+            <View style={styles.viewsDot} />
+            <Text style={styles.legendText}>Visualizações</Text>
+          </View>
+          <View style={styles.legendItem}>
+            <View style={styles.favoritesDot} />
+            <Text style={styles.legendText}>Favoritos</Text>
+          </View>
         </View>
         <View style={styles.monthList}>
           {monthly.map((item) => (
@@ -160,32 +203,51 @@ export default function PerformanceScreen() {
               <Text style={styles.monthLabel}>{item.label}</Text>
               <View style={styles.bars}>
                 <View style={styles.track}>
-                  <View style={[styles.viewsBar, { width: percentage(item.views, monthlyMaximum) }]} />
+                  <View
+                    style={[styles.viewsBar, { width: percentage(item.views, monthlyMaximum) }]}
+                  />
                 </View>
                 <View style={styles.track}>
-                  <View style={[styles.favoritesBar, { width: percentage(item.favorites, monthlyMaximum) }]} />
+                  <View
+                    style={[
+                      styles.favoritesBar,
+                      { width: percentage(item.favorites, monthlyMaximum) },
+                    ]}
+                  />
                 </View>
               </View>
-              <Text style={styles.monthValue}>{item.views}/{item.favorites}</Text>
+              <Text style={styles.monthValue}>
+                {item.views}/{item.favorites}
+              </Text>
             </View>
           ))}
         </View>
       </Card>
 
       <Card style={styles.chartCard}>
-        <Text style={styles.sectionTitle}>Mix de publicação</Text>
-        <Text style={styles.sectionDescription}>Mostra onde a carteira está travada.</Text>
+        <Text style={styles.sectionTitle}>Situação dos anúncios</Text>
+        <Text style={styles.sectionDescription}>Distribuição da sua carteira.</Text>
         <View style={styles.segmentedBar}>
-          {metrics.published > 0 ? <View style={[styles.publishedSegment, { flex: metrics.published / totalStatuses }]} /> : null}
-          {metrics.paused > 0 ? <View style={[styles.pausedSegment, { flex: metrics.paused / totalStatuses }]} /> : null}
-          {metrics.review > 0 ? <View style={[styles.reviewSegment, { flex: metrics.review / totalStatuses }]} /> : null}
-          {metrics.other > 0 ? <View style={[styles.otherSegment, { flex: metrics.other / totalStatuses }]} /> : null}
+          {metrics.published > 0 ? (
+            <View
+              style={[styles.publishedSegment, { flex: metrics.published / totalStatuses }]}
+            />
+          ) : null}
+          {metrics.paused > 0 ? (
+            <View style={[styles.pausedSegment, { flex: metrics.paused / totalStatuses }]} />
+          ) : null}
+          {metrics.review > 0 ? (
+            <View style={[styles.reviewSegment, { flex: metrics.review / totalStatuses }]} />
+          ) : null}
+          {metrics.other > 0 ? (
+            <View style={[styles.otherSegment, { flex: metrics.other / totalStatuses }]} />
+          ) : null}
         </View>
         <View style={styles.statusGrid}>
           <Status label="Publicados" value={metrics.published} color="#039855" />
           <Status label="Ocultos" value={metrics.paused} color="#667085" />
           <Status label="Em revisão" value={metrics.review} color="#DC6803" />
-          <Status label="Outros" value={metrics.other} color="#3157FF" />
+          <Status label="Outros" value={metrics.other} color="#06824A" />
         </View>
       </Card>
 
@@ -197,20 +259,33 @@ export default function PerformanceScreen() {
               <View key={property.id} style={styles.rankingItem}>
                 <View style={styles.rankingHeader}>
                   <View style={styles.rankingCopy}>
-                    <Text style={styles.rankingTitle} numberOfLines={2}>{property.title}</Text>
+                    <Text style={styles.rankingTitle} numberOfLines={2}>
+                      {property.title}
+                    </Text>
                     <Text style={styles.rankingMeta}>
-                      {property.city ?? 'Cidade não informada'} · {formatCurrency(propertyPrice(property))}
+                      {property.city ?? 'Cidade não informada'} ·{' '}
+                      {formatCurrency(propertyPrice(property))}
                     </Text>
                   </View>
                   <Text style={styles.rankingValue}>{property.views_count ?? 0}</Text>
                 </View>
                 <View style={styles.rankingTrack}>
-                  <View style={[styles.rankingBar, { width: percentage(property.views_count ?? 0, topMaximum, 8) }]} />
+                  <View
+                    style={[
+                      styles.rankingBar,
+                      { width: percentage(property.views_count ?? 0, topMaximum, 8) },
+                    ]}
+                  />
                 </View>
                 <Button
                   label="Editar anúncio"
                   variant="secondary"
-                  onPress={() => router.push({ pathname: '/painel/imoveis/[id]/editar', params: { id: String(property.id) } })}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/painel/imoveis/[id]/editar',
+                      params: { id: String(property.id) },
+                    })
+                  }
                 />
               </View>
             ))}
@@ -220,22 +295,65 @@ export default function PerformanceScreen() {
         )}
       </Card>
 
-      <Card style={styles.noticeCard}>
-        <Text style={styles.sectionTitle}>Campanhas e cupons</Text>
+      <Card>
+        <Text style={styles.sectionTitle}>Como melhorar seus anúncios</Text>
+        {properties
+          .filter((p) => photoCount(p) < 5 || !p.description?.trim() || !p.cover_photo)
+          .slice(0, 3)
+          .map((p) => (
+            <Row
+              key={p.id}
+              icon="create-outline"
+              label={p.title}
+              caption={
+                !p.cover_photo
+                  ? 'Escolha uma foto de capa'
+                  : !p.description?.trim()
+                    ? 'Inclua uma descrição'
+                    : 'Complete a galeria com cinco fotos'
+              }
+              onPress={() =>
+                router.push({ pathname: '/painel/imoveis/[id]/editar', params: { id: p.id } })
+              }
+            />
+          ))}
         <Text style={styles.sectionDescription}>
-          A API atual ainda não expõe métricas de campanhas patrocinadas. Esta tela não cria números simulados.
+          A qualidade é uma estimativa baseada na descrição, nas fotos, na localização e nos
+          dados preenchidos.
         </Text>
       </Card>
     </Screen>
   );
 }
 
-function Metric({ label, value, description }: { label: string; value: string; description: string }) {
-  return <Card style={styles.metricCard}><Text style={styles.metricLabel}>{label}</Text><Text style={styles.metricNumber}>{value}</Text><Text style={styles.metricDescription}>{description}</Text></Card>;
+function Metric({
+  label,
+  value,
+  description,
+}: {
+  label: string;
+  value: string;
+  description: string;
+}) {
+  return (
+    <Card style={styles.metricCard}>
+      <Text style={styles.metricLabel}>{label}</Text>
+      <Text style={styles.metricNumber}>{value}</Text>
+      <Text style={styles.metricDescription}>{description}</Text>
+    </Card>
+  );
 }
 
 function Status({ label, value, color }: { label: string; value: number; color: string }) {
-  return <View style={styles.statusItem}><View style={[styles.statusDot, { backgroundColor: color }]} /><View><Text style={styles.statusValue}>{value}</Text><Text style={styles.statusLabel}>{label}</Text></View></View>;
+  return (
+    <View style={styles.statusItem}>
+      <View style={[styles.statusDot, { backgroundColor: color }]} />
+      <View>
+        <Text style={styles.statusValue}>{value}</Text>
+        <Text style={styles.statusLabel}>{label}</Text>
+      </View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -249,7 +367,12 @@ const styles = StyleSheet.create({
   sectionCopy: { flex: 1, gap: spacing.xs },
   sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '900' },
   sectionDescription: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
-  periodBadge: { borderRadius: radius.pill, backgroundColor: colors.brandSoft, paddingHorizontal: spacing.sm, paddingVertical: 5 },
+  periodBadge: {
+    borderRadius: radius.pill,
+    backgroundColor: colors.brandSoft,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 5,
+  },
   periodText: { color: colors.brandDark, fontSize: 9, fontWeight: '900' },
   legend: { flexDirection: 'row', gap: spacing.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
@@ -260,28 +383,57 @@ const styles = StyleSheet.create({
   monthRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   monthLabel: { width: 28, color: colors.textMuted, fontSize: 11, fontWeight: '700' },
   bars: { flex: 1, gap: 4 },
-  track: { height: 7, borderRadius: radius.pill, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
+  track: {
+    height: 7,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceAlt,
+    overflow: 'hidden',
+  },
   viewsBar: { height: 7, borderRadius: radius.pill, backgroundColor: colors.brand },
   favoritesBar: { height: 7, borderRadius: radius.pill, backgroundColor: colors.success },
   monthValue: { width: 48, color: colors.textMuted, fontSize: 10, textAlign: 'right' },
-  segmentedBar: { height: 16, borderRadius: radius.pill, flexDirection: 'row', overflow: 'hidden', backgroundColor: colors.surfaceAlt },
+  segmentedBar: {
+    height: 16,
+    borderRadius: radius.pill,
+    flexDirection: 'row',
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceAlt,
+  },
   publishedSegment: { backgroundColor: '#039855' },
   pausedSegment: { backgroundColor: '#667085' },
   reviewSegment: { backgroundColor: '#DC6803' },
-  otherSegment: { backgroundColor: '#3157FF' },
+  otherSegment: { backgroundColor: '#06824A' },
   statusGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  statusItem: { width: '48%', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, padding: spacing.sm },
+  statusItem: {
+    width: '48%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceAlt,
+    padding: spacing.sm,
+  },
   statusDot: { width: 10, height: 10, borderRadius: 5 },
   statusValue: { color: colors.text, fontSize: 15, fontWeight: '900' },
   statusLabel: { color: colors.textMuted, fontSize: 10 },
   rankingList: { gap: spacing.md },
-  rankingItem: { borderRadius: radius.md, backgroundColor: colors.surfaceAlt, padding: spacing.md, gap: spacing.sm },
+  rankingItem: {
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceAlt,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
   rankingHeader: { flexDirection: 'row', gap: spacing.sm },
   rankingCopy: { flex: 1, gap: spacing.xs },
   rankingTitle: { color: colors.text, fontSize: 13, fontWeight: '800' },
   rankingMeta: { color: colors.textMuted, fontSize: 10 },
   rankingValue: { color: colors.brand, fontSize: 17, fontWeight: '900' },
-  rankingTrack: { height: 8, borderRadius: radius.pill, backgroundColor: colors.white, overflow: 'hidden' },
+  rankingTrack: {
+    height: 8,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+    overflow: 'hidden',
+  },
   rankingBar: { height: 8, borderRadius: radius.pill, backgroundColor: colors.brand },
   noticeCard: { gap: spacing.sm, backgroundColor: colors.surfaceAlt },
 });

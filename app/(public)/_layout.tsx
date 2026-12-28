@@ -13,7 +13,7 @@ export default function PublicLayout() {
       <Stack.Screen
         name="imoveis/[id]"
         options={{
-          title: 'Detalhes do imóvel',
+          headerShown: false,
           headerBackTitle: 'Voltar',
         }}
       />

@@ -1,5 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
-import { Image, Linking, Share, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { Image, Linking, Share, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { colors, radius, spacing } from '@/theme/tokens';

@@ -1,3 +1,11 @@
+import { useLoadPreferences } from '@/components/ui/Kit';
+import {
+  useFonts,
+  Inter_400Regular,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  Inter_800ExtraBold,
+} from '@expo-google-fonts/inter';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { SafeAreaView, Text, Pressable } from 'react-native';
 import 'react-native-gesture-handler';
@@ -10,6 +18,14 @@ import { colors } from '@/theme/tokens';
 export const unstable_settings = { anchor: '(public)' };
 
 export default function RootLayout() {
+  useLoadPreferences();
+  const [loaded, error] = useFonts({
+    Inter_400Regular,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    Inter_800ExtraBold,
+  });
+  if (!loaded && !error) return null;
   return (
     <AppProviders>
       <StatusBar style="dark" />

@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Card } from '@/components/ui/Card';
 import { colors, radius, spacing } from '@/theme/tokens';
 import type { Plan } from '@/types/api';

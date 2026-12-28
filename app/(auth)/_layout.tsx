@@ -1,6 +1,8 @@
+import { afterLogin } from '@/navigation/destinations';
+import { useGlobalSearchParams, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, Stack, router, useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { BackHandler, Pressable } from 'react-native';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { backOrHome } from '@/navigation/publicNavigation';
@@ -19,6 +21,13 @@ function BackButton() {
   );
 }
 
+function ReturnToOrigin() {
+  // Keep the target stable while the outgoing stack observes the next URL.
+  const { returnTo } = useGlobalSearchParams();
+  const [target] = useState(() => afterLogin(returnTo));
+  return <Redirect href={target as Href} />;
+}
+
 export default function AuthLayout() {
   const { isAuthenticated } = useAuth();
   useFocusEffect(
@@ -32,12 +41,14 @@ export default function AuthLayout() {
     }, []),
   );
 
-  if (isAuthenticated) return <Redirect href="/painel" />;
+  if (isAuthenticated) return <ReturnToOrigin />;
 
   return (
     <Stack
       screenOptions={{
         headerBackVisible: false,
+        headerShadowVisible: false,
+        headerTitle: '',
         headerLeft: () => <BackButton />,
         gestureEnabled: true,
       }}

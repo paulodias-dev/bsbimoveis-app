@@ -1,7 +1,8 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { router, usePathname } from 'expo-router';
+import { Text } from '@/components/ui/Kit';
+import { Alert, Pressable, View } from 'react-native';
 import { create } from 'zustand';
 import { apiClient } from '@/services/apiClient';
 import { colors } from '@/theme/tokens';
@@ -41,7 +42,14 @@ export function CompareLink() {
     </Pressable>
   ) : null;
 }
-export function Actions({ property }: { property: { id: number; is_favorited: boolean } }) {
+export function Actions({
+  property,
+  only,
+}: {
+  only?: 'heart' | 'compare';
+  property: { id: number; is_favorited: boolean };
+}) {
+  const path = usePathname();
   const { id, is_favorited: saved } = property;
   const owner = useScope(),
     ids = useCompared(),
@@ -73,7 +81,7 @@ export function Actions({ property }: { property: { id: number; is_favorited: bo
         flexDirection: 'row',
         flexWrap: 'wrap',
         justifyContent: 'space-evenly',
-        borderTopWidth: 1,
+        borderTopWidth: only ? 0 : 1,
         borderColor: colors.border,
       }}
     >
@@ -84,50 +92,67 @@ export function Actions({ property }: { property: { id: number; is_favorited: bo
             saved,
             saved ? 'heart' : 'heart-outline',
             () => {
-              if (owner === null) router.push('/entrar');
+              if (owner === null)
+                router.push({ pathname: '/entrar', params: { returnTo: path } });
               else if (!client.isMutating({ mutationKey })) mutation.mutate();
             },
           ],
           ['Comparar', selected, 'git-compare-outline', compare],
         ] as const
-      ).map(([label, active, icon, press]) => (
-        <Pressable
-          key={label}
-          accessibilityRole="button"
-          accessibilityLabel={
-            label === 'Salvar'
-              ? saved
-                ? 'Remover dos favoritos'
-                : 'Salvar nos favoritos'
-              : selected
-                ? 'Remover da comparação'
-                : 'Comparar imóvel'
-          }
-          accessibilityState={{ selected: active }}
-          disabled={label === 'Salvar' && busy}
-          onPress={press}
-          style={{
-            minHeight: 46,
-            paddingHorizontal: 6,
-            flexDirection: 'row',
-            gap: 6,
-            alignItems: 'center',
-          }}
-        >
-          <Ionicons name={icon} size={19} color={active ? colors.brand : colors.textMuted} />
-          <Text style={{ fontWeight: '700', color: active ? colors.brandDark : colors.text }}>
-            {label === 'Salvar'
-              ? busy
-                ? 'Aguarde…'
-                : saved
-                  ? 'Salvo'
-                  : label
-              : selected
-                ? 'Remover'
-                : label}
-          </Text>
-        </Pressable>
-      ))}
+      )
+        .filter(
+          ([label]) => !only || (only === 'heart' ? label === 'Salvar' : label === 'Comparar'),
+        )
+        .map(([label, active, icon, press]) => (
+          <Pressable
+            key={label}
+            accessibilityRole="button"
+            accessibilityLabel={
+              label === 'Salvar'
+                ? saved
+                  ? 'Remover dos favoritos'
+                  : 'Salvar nos favoritos'
+                : selected
+                  ? 'Remover da comparação'
+                  : 'Comparar imóvel'
+            }
+            accessibilityState={{ selected: active }}
+            disabled={label === 'Salvar' && busy}
+            onPress={press}
+            style={{
+              minHeight: 44,
+              minWidth: 44,
+              justifyContent: 'center',
+              backgroundColor: only === 'heart' ? 'white' : undefined,
+              borderRadius: 22,
+              paddingHorizontal: 6,
+              flexDirection: 'row',
+              gap: 6,
+              alignItems: 'center',
+            }}
+          >
+            <Ionicons
+              name={icon}
+              size={only === 'heart' ? 24 : 19}
+              color={active ? colors.brand : colors.text}
+            />
+            {only !== 'heart' && (
+              <Text
+                style={{ fontWeight: '700', color: active ? colors.brandDark : colors.text }}
+              >
+                {label === 'Salvar'
+                  ? busy
+                    ? 'Aguarde…'
+                    : saved
+                      ? 'Salvo'
+                      : label
+                  : selected
+                    ? 'Remover'
+                    : label}
+              </Text>
+            )}
+          </Pressable>
+        ))}
     </View>
   );
 }

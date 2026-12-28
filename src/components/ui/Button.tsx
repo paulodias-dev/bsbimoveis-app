@@ -1,10 +1,11 @@
+import { feedback } from './Kit';
 import { usePathname } from 'expo-router';
 import type { ReactNode } from 'react';
+import { Text } from '@/components/ui/Kit';
 import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Text,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
@@ -49,6 +50,10 @@ export function Button({
         style,
       ]}
       {...props}
+      onPress={(event) => {
+        feedback();
+        props.onPress?.(event);
+      }}
     >
       {loading ? (
         <ActivityIndicator color={variant === 'secondary' ? colors.brand : colors.white} />
@@ -92,20 +97,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.danger,
   },
   panelBase: {
-    minHeight: 50,
-    borderRadius: 18,
+    minHeight: 48,
+    borderRadius: 14,
   },
-  panelPrimary: {
-    shadowColor: colors.brand,
-    shadowOffset: { width: 0, height: 9 },
-    shadowOpacity: 0.24,
-    shadowRadius: 16,
-    elevation: 5,
-  },
+  panelPrimary: {},
   panelSecondary: {
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.82)',
-    backgroundColor: 'rgba(255,255,255,0.48)',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   pressed: {
     opacity: 0.84,

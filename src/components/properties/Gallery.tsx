@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { FlatList, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { FlatList, Image, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { PropertyPhoto } from '@/types/api';
@@ -33,7 +34,7 @@ export function Gallery({ photos }: { photos: PropertyPhoto[] }) {
   }
   if (!photos.length)
     return (
-      <View style={[styles.fallback, { height: 200 }]}>
+      <View style={[styles.fallback, { height: 200, flex: 0, minHeight: 200 }]}>
         <Text>Sem fotos disponíveis</Text>
       </View>
     );
@@ -41,9 +42,9 @@ export function Gallery({ photos }: { photos: PropertyPhoto[] }) {
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{
-        borderRadius: 18,
+        borderRadius: 0,
         overflow: 'hidden',
-        height: Math.min(420, Math.max(210, width * 0.69)),
+        height: Math.min(420, Math.max(210, width * 0.87)),
         backgroundColor: colors.surfaceAlt,
       }}
     >
@@ -96,7 +97,7 @@ export function Gallery({ photos }: { photos: PropertyPhoto[] }) {
         </Text>
       </Pressable>
       <Modal visible={full} animationType="fade" onRequestClose={() => setFull(false)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: '#101828' }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#182741' }}>
           <Pressable
             style={styles.control}
             accessibilityRole="button"

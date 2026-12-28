@@ -2,7 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, router } from 'expo-router';
 import { useCallback } from 'react';
-import { Text, View, Alert } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { View, Alert } from 'react-native';
 import { Chip } from '@/features/discovery/Filters';
 import { useScope, useSearch } from '@/features/discovery/queries';
 import { searchUrl, type Filters, type Viewport, purposes } from '@/features/discovery/model';
@@ -91,7 +92,8 @@ export function SavedSearch({ manage = false }: { manage?: boolean }) {
       <Chip
         label={save.isPending ? 'Salvando…' : 'Salvar busca'}
         onPress={() => {
-          if (!owner) return router.push('/entrar');
+          if (!owner)
+            return router.push({ pathname: '/entrar', params: { returnTo: '/buscar' } });
           if (save.isPending || stored.isLoading) return;
           if (watch)
             Alert.alert(

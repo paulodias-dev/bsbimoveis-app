@@ -1,7 +1,9 @@
+import { Brand } from '@/components/ui/Kit';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -41,14 +43,13 @@ export default function ForgotPasswordScreen() {
       setSuccess(true);
       setMessage(response.message || 'Enviamos as instruções para o seu e-mail.');
     } catch (error) {
-      setMessage(
-        getErrorMessage(error, 'Não foi possível enviar as instruções agora.'),
-      );
+      setMessage(getErrorMessage(error, 'Não foi possível enviar as instruções agora.'));
     }
   });
 
   return (
     <Screen>
+      <Brand />
       <PageHeader
         eyebrow="Recuperação"
         title="Esqueceu sua senha?"

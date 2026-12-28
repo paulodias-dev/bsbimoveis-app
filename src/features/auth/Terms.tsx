@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Modal, ScrollView, Text, View, Linking, Alert } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { Modal, ScrollView, View, Linking, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
 import { apiClient } from '@/services/apiClient';

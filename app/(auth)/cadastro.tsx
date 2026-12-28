@@ -1,3 +1,4 @@
+import { Brand } from '@/components/ui/Kit';
 import { Terms, useTerms } from '@/features/auth/Terms';
 import { acceptedVersion } from '@/features/auth/account';
 import { PasswordField } from '@/components/ui/PasswordField';
@@ -5,7 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -85,6 +87,7 @@ export default function RegisterScreen() {
 
   return (
     <Screen>
+      <Brand />
       <PageHeader
         eyebrow="Conta gratuita"
         title="Crie sua conta"

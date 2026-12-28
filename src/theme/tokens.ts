@@ -1,17 +1,17 @@
 export const colors = {
-  brand: '#3157FF',
-  brandDark: '#203CC7',
-  brandSoft: '#EEF2FF',
-  background: '#F6F8FC',
+  brand: '#06824A',
+  brandDark: '#05663B',
+  brandSoft: '#EAF6EF',
+  background: '#F6F8FA',
   surface: '#FFFFFF',
-  surfaceAlt: '#F0F3F9',
-  text: '#101828',
+  surfaceAlt: '#F3F5F7',
+  text: '#182741',
   textMuted: '#667085',
   border: '#E4E7EC',
   success: '#039855',
   warning: '#DC6803',
   danger: '#D92D20',
-  mapMarker: '#172B4D',
+  mapMarker: '#15233B',
   white: '#FFFFFF',
 } as const;
 
@@ -33,7 +33,7 @@ export const radius = {
 
 export const shadow = {
   card: {
-    shadowColor: '#101828',
+    shadowColor: '#182741',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
     shadowRadius: 18,

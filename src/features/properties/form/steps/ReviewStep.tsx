@@ -1,9 +1,14 @@
+import { PropertyCard } from '@/components/properties/PropertyCard';
+import { useState } from 'react';
+import { Gallery } from '@/components/properties/Gallery';
+import { Sheet } from '@/components/ui/Kit';
 import { labels, status } from '../../portfolio';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { StyleSheet, View } from 'react-native';
 import { Card } from '@/components/ui/Card';
 import type { Property, PropertyCategory, PropertyPurpose } from '@/types/api';
 import { colors, radius, spacing } from '@/theme/tokens';
-import { formatCurrency } from '@/utils/format';
+
 import type { PropertyFormValues } from '../schema';
 
 interface ReviewStepProps {
@@ -18,36 +23,23 @@ function purposeLabel(purpose: PropertyPurpose): string {
   return 'Venda';
 }
 
-function activePrice(values: PropertyFormValues): number | null {
-  const raw =
-    values.purpose === 'rent'
-      ? values.price_rent
-      : values.purpose === 'seasonal'
-        ? values.price_seasonal_daily
-        : values.price_sale;
-  const parsed = Number(raw.replace(',', '.'));
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
 export function ReviewStep({ values, property, categories }: ReviewStepProps) {
+  const [preview, setPreview] = useState(false);
   const category = categories.find((item) => String(item.id) === values.category_id);
-  const price = activePrice(values);
-  const location = [values.neighborhood, values.city, values.state].filter(Boolean).join(', ');
   return (
     <View style={styles.container}>
-      <Card style={styles.hero}>
-        <View style={styles.statusRow}>
-          <View style={styles.statusBadge}>
-            <Text style={styles.statusText}>{labels[status(property)]}</Text>
-          </View>
+      <Text style={styles.title}>Prévia do anúncio</Text>
+      <PropertyCard property={property} discovery={false} onPress={() => setPreview(true)} />
+      {preview && (
+        <Sheet title="Fotos do anúncio" close={() => setPreview(false)}>
+          <Gallery photos={property.photos ?? []} />
+        </Sheet>
+      )}
+      <View style={styles.statusRow}>
+        <View style={styles.statusBadge}>
+          <Text style={styles.statusText}>{labels[status(property)]}</Text>
         </View>
-        <Text style={styles.title}>{values.title}</Text>
-        <Text style={styles.location}>{location || 'Localização não informada'}</Text>
-        <Text style={styles.price}>
-          {price === null ? 'Preço não informado' : formatCurrency(price)}
-        </Text>
-      </Card>
-
+      </View>
       <Card style={styles.section}>
         <Text style={styles.sectionTitle}>Resumo do anúncio</Text>
         <View style={styles.summaryGrid}>
@@ -110,18 +102,16 @@ function Summary({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   container: { gap: spacing.md },
-  hero: { gap: spacing.sm, backgroundColor: colors.mapMarker },
+
   statusRow: { flexDirection: 'row' },
   statusBadge: {
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: colors.brandSoft,
     paddingHorizontal: spacing.sm,
     paddingVertical: 5,
   },
-  statusText: { color: '#D6DEFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
-  title: { color: colors.white, fontSize: 22, fontWeight: '900' },
-  location: { color: '#D0D5DD', fontSize: 13 },
-  price: { color: colors.white, fontSize: 20, fontWeight: '900' },
+  statusText: { color: colors.brandDark, fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
+  title: { color: colors.text, fontSize: 22, fontWeight: '800' },
   section: { gap: spacing.md },
   sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '900' },
   summaryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

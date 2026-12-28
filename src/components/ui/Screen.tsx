@@ -14,6 +14,7 @@ import { colors, spacing } from '@/theme/tokens';
 interface ScreenProps extends PropsWithChildren {
   scroll?: boolean;
   header?: ReactNode;
+  footer?: ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
   scrollProps?: ScrollViewProps;
 }
@@ -22,17 +23,19 @@ export function Screen({
   children,
   scroll = true,
   header,
+  footer,
   contentStyle,
   scrollProps,
 }: ScreenProps) {
   const pathname = usePathname();
   const isPanel = pathname.startsWith('/painel');
   const edges: Edge[] = isPanel
-    ? ['left', 'right']
-    : pathname.startsWith('/imoveis/') ||
-        ['/entrar', '/cadastro', '/recuperar-senha', '/comparar'].includes(pathname)
-      ? ['bottom', 'left', 'right']
-      : ['top', 'left', 'right'];
+    ? ['left', 'right', 'bottom']
+    : pathname.startsWith('/imoveis/')
+      ? ['top', 'bottom', 'left', 'right']
+      : ['/entrar', '/cadastro', '/recuperar-senha', '/comparar'].includes(pathname)
+        ? ['bottom', 'left', 'right']
+        : ['top', 'left', 'right'];
 
   const content = (
     <View
@@ -64,6 +67,21 @@ export function Screen({
       ) : (
         content
       )}
+      {footer && (
+        <View
+          style={{
+            padding: 12,
+            borderTopWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: 'white',
+            width: '100%',
+            maxWidth: 960,
+            alignSelf: 'center',
+          }}
+        >
+          {footer}
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -71,7 +89,7 @@ export function Screen({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.white,
   },
   panelSafeArea: {
     backgroundColor: 'transparent',
