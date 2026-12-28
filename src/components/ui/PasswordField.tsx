@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Text } from '@/components/ui/Kit';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { colors, radius, spacing } from '@/theme/tokens';
@@ -7,14 +7,25 @@ interface PasswordFieldProps extends Omit<TextInputProps, 'secureTextEntry'> {
   label: string;
   error?: string;
   hint?: string;
+  labelAccessory?: ReactNode;
 }
 
-export function PasswordField({ label, error, hint, style, ...props }: PasswordFieldProps) {
+export function PasswordField({
+  label,
+  error,
+  hint,
+  labelAccessory,
+  style,
+  ...props
+}: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
 
   return (
     <View style={styles.wrapper}>
-      <Text style={styles.label}>{label}</Text>
+      <View style={styles.labelRow}>
+        <Text style={styles.label}>{label}</Text>
+        {labelAccessory}
+      </View>
       <View style={[styles.field, error && styles.fieldError]}>
         <TextInput
           accessibilityLabel={label}
@@ -48,6 +59,13 @@ export function PasswordField({ label, error, hint, style, ...props }: PasswordF
 
 const styles = StyleSheet.create({
   wrapper: { gap: spacing.xs },
+  labelRow: {
+    minHeight: 32,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
   label: { color: colors.text, fontSize: 14, fontWeight: '700' },
   field: {
     minHeight: 48,

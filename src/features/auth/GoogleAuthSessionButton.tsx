@@ -2,9 +2,11 @@ import { ResponseType, makeRedirectUri } from 'expo-auth-session';
 import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
 import { useMemo } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { Button } from '@/components/ui/Button';
 import { env } from '@/config/env';
-import { getErrorMessage } from '@/utils/format';
+import { colors } from '@/theme/tokens';
+import { getGoogleAuthErrorMessage } from './authMessages';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -53,7 +55,7 @@ export function GoogleAuthSessionButton({
       }
 
       if (result.type !== 'success') {
-        throw new Error('O login com Google foi cancelado.');
+        throw new Error('Não foi possível concluir o login com Google.');
       }
 
       const accessToken =
@@ -65,9 +67,7 @@ export function GoogleAuthSessionButton({
 
       await onAccessToken(accessToken);
     } catch (error) {
-      onMessageChange(
-        getErrorMessage(error, 'Nao foi possivel entrar com Google.'),
-      );
+      onMessageChange(getGoogleAuthErrorMessage(error));
     } finally {
       onLoadingChange(false);
     }
@@ -77,6 +77,7 @@ export function GoogleAuthSessionButton({
     <Button
       label={loading ? 'Conectando ao Google...' : 'Entrar com Google'}
       variant="secondary"
+      icon={<Ionicons name="logo-google" size={18} color={colors.brandDark} />}
       disabled={disabled || !request}
       loading={loading}
       onPress={() => void handlePress()}

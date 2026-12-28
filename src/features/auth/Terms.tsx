@@ -2,12 +2,13 @@ import { typeScale } from '@/theme/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Text } from '@/components/ui/Kit';
-import { Modal, ScrollView, View, Linking, Alert } from 'react-native';
+import { Alert, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
 import { apiClient } from '@/services/apiClient';
 import { env } from '@/config/env';
 import { documentText } from './account';
+import { colors, spacing } from '@/theme/tokens';
 
 export function useTerms(enabled = true) {
   return useQuery({
@@ -29,19 +30,37 @@ export function Terms() {
   const [open, setOpen] = useState(false);
   const query = useTerms(open);
   return (
-    <View style={{ gap: 8 }}>
-      <Button variant="secondary" label="Ler Termos de Uso" onPress={() => setOpen(true)} />
-      {env.privacyUrl.startsWith('https://') && (
-        <Button
-          variant="secondary"
-          label="Política de Privacidade"
-          onPress={() =>
-            void Linking.openURL(env.privacyUrl).catch(() =>
-              Alert.alert('Não foi possível abrir a política.'),
-            )
-          }
-        />
-      )}
+    <View style={styles.wrapper}>
+      <Text style={styles.caption}>Leia os documentos antes de continuar:</Text>
+      <View style={styles.links}>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Ler Termos de Uso"
+          hitSlop={6}
+          onPress={() => setOpen(true)}
+          style={styles.linkButton}
+        >
+          <Text style={styles.link}>Termos de Uso</Text>
+        </Pressable>
+        {env.privacyUrl.startsWith('https://') && (
+          <>
+            <Text style={styles.separator}>·</Text>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel="Política de Privacidade"
+              hitSlop={6}
+              onPress={() =>
+                void Linking.openURL(env.privacyUrl).catch(() =>
+                  Alert.alert('Não foi possível abrir a política.'),
+                )
+              }
+              style={styles.linkButton}
+            >
+              <Text style={styles.link}>Política de Privacidade</Text>
+            </Pressable>
+          </>
+        )}
+      </View>
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <SafeAreaView style={{ flex: 1, padding: 20, gap: 16 }}>
           <Text
@@ -71,3 +90,33 @@ export function Terms() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  wrapper: {
+    gap: spacing.xs,
+  },
+  caption: {
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  links: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    columnGap: spacing.xs,
+  },
+  linkButton: {
+    minHeight: 36,
+    justifyContent: 'center',
+  },
+  link: {
+    color: colors.brandDark,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  separator: {
+    color: colors.textMuted,
+    fontSize: 13,
+  },
+});

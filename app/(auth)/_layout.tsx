@@ -3,21 +3,35 @@ import { useGlobalSearchParams, type Href } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, Stack, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { BackHandler, Pressable } from 'react-native';
+import { BackHandler, Pressable, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { backOrHome } from '@/navigation/publicNavigation';
 import { colors } from '@/theme/tokens';
 
-function BackButton() {
+function AuthHeader() {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Voltar"
-      onPress={() => backOrHome(router)}
-      style={{ minWidth: 44, minHeight: 44, justifyContent: 'center' }}
-    >
-      <Ionicons name="chevron-back" size={24} color={colors.text} />
-    </Pressable>
+    <SafeAreaView edges={['top']} style={{ backgroundColor: colors.surface }}>
+      <View
+        style={{
+          height: 48,
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingHorizontal: 8,
+          borderBottomWidth: 1,
+          borderColor: colors.border,
+        }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Voltar"
+          onPress={() => backOrHome(router)}
+          style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Ionicons name="chevron-back" size={24} color={colors.text} />
+        </Pressable>
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -46,10 +60,7 @@ export default function AuthLayout() {
   return (
     <Stack
       screenOptions={{
-        headerBackVisible: false,
-        headerShadowVisible: false,
-        headerTitle: '',
-        headerLeft: () => <BackButton />,
+        header: () => <AuthHeader />,
         gestureEnabled: true,
       }}
     >

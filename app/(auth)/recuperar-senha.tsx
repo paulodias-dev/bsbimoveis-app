@@ -1,27 +1,28 @@
-import { Brand } from '@/components/ui/Kit';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useLocalSearchParams, router } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Text } from '@/components/ui/Kit';
 import { StyleSheet, View } from 'react-native';
 import { z } from 'zod';
+import { Ionicons } from '@expo/vector-icons';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { AuthLink, AuthMessage, AuthShell } from '@/components/ui/Auth';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { Screen } from '@/components/ui/Screen';
+import { Text } from '@/components/ui/Kit';
 import { TextField } from '@/components/ui/TextField';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { colors, spacing } from '@/theme/tokens';
 import { getErrorMessage } from '@/utils/format';
 
 const schema = z.object({
-  email: z.string().email('Informe um e-mail válido.'),
+  email: z.string().trim().email('Informe um e-mail válido.'),
 });
 
 type FormValues = z.infer<typeof schema>;
 
 export default function ForgotPasswordScreen() {
   const { forgotPassword } = useAuth();
+  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   const [message, setMessage] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
@@ -47,60 +48,113 @@ export default function ForgotPasswordScreen() {
     }
   });
 
+  function goToLogin() {
+    router.replace({
+      pathname: '/entrar',
+      params: { returnTo: returnTo ?? '/area-do-usuario' },
+    });
+  }
+
   return (
-    <Screen>
-      <Brand />
-      <PageHeader
-        eyebrow="Recuperação"
-        title="Esqueceu sua senha?"
-        description="Informe seu e-mail para receber as instruções de recuperação."
-      />
+    <AuthShell
+      eyebrow="Recuperação"
+      title="Esqueceu sua senha?"
+      description="Informe seu e-mail para receber as instruções de recuperação."
+    >
+      {success ? (
+        <Card style={styles.card}>
+          <View style={styles.result}>
+            <View style={styles.resultIcon}>
+              <Ionicons name="mail-open-outline" size={26} color={colors.brand} />
+            </View>
+            <Text accessibilityRole="header" style={styles.resultTitle}>
+              Confira seu e-mail
+            </Text>
+            <Text style={styles.resultText}>
+              {message || 'Enviamos as instruções para o seu e-mail.'}
+            </Text>
+            <Button label="Voltar para entrar" onPress={goToLogin} />
+            <AuthLink
+              label="Enviar novamente"
+              onPress={() => {
+                setSuccess(false);
+                setMessage(null);
+              }}
+            />
+          </View>
+        </Card>
+      ) : (
+        <Card style={styles.card}>
+          <View style={styles.form}>
+            <Controller
+              control={control}
+              name="email"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <TextField
+                  label="E-mail"
+                  value={value}
+                  onBlur={onBlur}
+                  onChangeText={onChange}
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  keyboardType="email-address"
+                  returnKeyType="send"
+                  error={errors.email?.message}
+                />
+              )}
+            />
 
-      <Card>
-        <View style={styles.form}>
-          <Controller
-            control={control}
-            name="email"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <TextField
-                label="E-mail"
-                value={value}
-                onBlur={onBlur}
-                onChangeText={onChange}
-                autoCapitalize="none"
-                keyboardType="email-address"
-                error={errors.email?.message}
-              />
-            )}
-          />
+            <AuthMessage message={message} />
 
-          {message ? (
-            <Text style={success ? styles.success : styles.error}>{message}</Text>
-          ) : null}
+            <Button
+              label={isSubmitting ? 'Enviando...' : 'Enviar instruções'}
+              loading={isSubmitting}
+              onPress={() => void submit()}
+            />
+          </View>
+        </Card>
+      )}
 
-          <Button
-            label={isSubmitting ? 'Enviando...' : 'Enviar instruções'}
-            loading={isSubmitting}
-            onPress={() => void submit()}
-          />
+      {!success ? (
+        <View style={styles.backLink}>
+          <AuthLink label="Voltar para entrar" onPress={goToLogin} />
         </View>
-      </Card>
-    </Screen>
+      ) : null}
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
+  card: {
+    padding: spacing.xl,
+  },
   form: {
-    gap: spacing.md,
+    gap: spacing.lg,
   },
-  success: {
-    color: colors.success,
-    fontSize: 13,
-    fontWeight: '600',
+  result: {
+    alignItems: 'center',
+    gap: spacing.lg,
   },
-  error: {
-    color: colors.danger,
-    fontSize: 13,
-    fontWeight: '600',
+  resultIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.brandSoft,
+  },
+  resultTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  resultText: {
+    color: colors.textMuted,
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: 'center',
+  },
+  backLink: {
+    alignItems: 'center',
   },
 });
