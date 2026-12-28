@@ -40,3 +40,14 @@ export const shadow = {
     elevation: 3,
   },
 } as const;
+
+// React Native uses density-independent units. Accessibility font scaling stays enabled.
+export const typeScale = {
+  page: 20,
+  section: 17,
+  sheet: 18,
+  code: 16,
+  metric: 20,
+  price: 22,
+  brand: 20,
+} as const;

@@ -17,10 +17,14 @@ import { emptyFilters, purposes, type Filters } from '@/features/discovery/model
 import { useListings, useScope, useSearch } from '@/features/discovery/queries';
 import { getPropertyCategories } from '@/features/properties/propertyService';
 import { apiClient } from '@/services/apiClient';
-import { colors } from '@/theme/tokens';
+import { colors, typeScale } from '@/theme/tokens';
 import type { CollectionResponse, Property } from '@/types/api';
 
-const heading = { fontSize: 23, fontWeight: '800', letterSpacing: -0.7 } as const;
+const heading = {
+  fontSize: typeScale.section,
+  fontWeight: '800',
+  letterSpacing: -0.7,
+} as const;
 const openProperty = (id: number) => router.push({ pathname: '/imoveis/[id]', params: { id } });
 function Highlight({ item }: { item: Property }) {
   const owner = useScope();
@@ -245,6 +249,11 @@ export default function Explore() {
           onPress={() => router.navigate('/buscar')}
         />
       )}
+      <Row
+        icon="heart-outline"
+        label="Meus favoritos"
+        onPress={() => router.navigate('/favoritos')}
+      />
       <SavedSearch manage />
       {categories.isError ? (
         <Chip label="Recarregar categorias" onPress={() => void categories.refetch()} />

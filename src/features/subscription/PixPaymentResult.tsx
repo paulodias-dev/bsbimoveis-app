@@ -3,7 +3,7 @@ import { Text } from '@/components/ui/Kit';
 import { Image, Linking, Share, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, radius, spacing, typeScale } from '@/theme/tokens';
 import { money as formatCurrency, ticket } from '@/features/commerce/model';
 import type { PaymentResponse } from './subscriptionService';
 
@@ -114,7 +114,12 @@ const styles = StyleSheet.create({
   card: { gap: spacing.md, borderColor: '#6CE9A6', backgroundColor: '#F6FEF9' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   kicker: { color: '#027A48', fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
-  title: { color: colors.text, fontSize: 25, fontWeight: '900', marginTop: spacing.xs },
+  title: {
+    color: colors.text,
+    fontSize: typeScale.page,
+    fontWeight: '700',
+    marginTop: spacing.xs,
+  },
   statusBadge: {
     borderRadius: radius.pill,
     backgroundColor: '#D1FADF',

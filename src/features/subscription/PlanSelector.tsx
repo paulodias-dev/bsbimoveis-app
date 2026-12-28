@@ -1,7 +1,7 @@
 import { Text } from '@/components/ui/Kit';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Card } from '@/components/ui/Card';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, radius, spacing, typeScale } from '@/theme/tokens';
 import type { Plan } from '@/types/api';
 import { money as formatCurrency } from '@/features/commerce/model';
 
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   radioSelected: { borderColor: colors.brand, backgroundColor: colors.brand },
   radioText: { color: colors.white, fontWeight: '900' },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.xs },
-  price: { color: colors.brandDark, fontSize: 25, fontWeight: '900' },
+  price: { color: colors.brandDark, fontSize: typeScale.price, fontWeight: '700' },
   period: { color: colors.textMuted, fontSize: 12 },
   features: { gap: spacing.xs },
   feature: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },

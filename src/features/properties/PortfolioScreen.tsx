@@ -21,7 +21,7 @@ import { clearPropertyDraft } from '@/features/properties/form/propertyDraftStor
 import { updateProperty } from '@/features/properties/propertyService';
 import { apiClient } from '@/services/apiClient';
 import { usePainelStore } from '@/stores/usePainelStore';
-import { colors } from '@/theme/tokens';
+import { colors, typeScale } from '@/theme/tokens';
 import type { Property } from '@/types/api';
 import { getErrorMessage } from '@/utils/format';
 
@@ -81,7 +81,7 @@ export function Portfolio() {
       <View style={row}>
         <Text
           accessibilityRole="header"
-          style={{ fontWeight: '800', fontSize: 26, letterSpacing: -0.8, flex: 1 }}
+          style={{ fontWeight: '700', fontSize: typeScale.page, letterSpacing: -0.3, flex: 1 }}
         >
           Meus anúncios
         </Text>

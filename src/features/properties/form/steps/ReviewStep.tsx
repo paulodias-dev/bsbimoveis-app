@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/Kit';
 import { StyleSheet, View } from 'react-native';
 import { Card } from '@/components/ui/Card';
 import type { Property, PropertyCategory, PropertyPurpose } from '@/types/api';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, radius, spacing, typeScale } from '@/theme/tokens';
 
 import type { PropertyFormValues } from '../schema';
 
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   statusText: { color: colors.brandDark, fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
-  title: { color: colors.text, fontSize: 22, fontWeight: '800' },
+  title: { color: colors.text, fontSize: typeScale.section, fontWeight: '700' },
   section: { gap: spacing.md },
   sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '900' },
   summaryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

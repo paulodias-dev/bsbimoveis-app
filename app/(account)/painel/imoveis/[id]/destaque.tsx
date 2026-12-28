@@ -1,3 +1,4 @@
+import { typeScale } from '@/theme/tokens';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
@@ -101,7 +102,7 @@ function Manage({ p, owner }: { p: Property; owner: number }) {
   return (
     <>
       <Card style={{ gap: 10 }}>
-        <Text style={{ fontSize: 20, fontWeight: '800' }}>{p.title}</Text>
+        <Text style={{ fontSize: typeScale.section, fontWeight: '700' }}>{p.title}</Text>
         <Text>
           {p.is_featured
             ? 'Em destaque' +

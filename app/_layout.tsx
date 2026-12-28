@@ -13,7 +13,7 @@ import 'react-native-gesture-handler';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AppProviders } from '@/providers/AppProviders';
-import { colors } from '@/theme/tokens';
+import { colors, typeScale } from '@/theme/tokens';
 
 export const unstable_settings = { anchor: '(public)' };
 
@@ -59,7 +59,12 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
     >
       <Text
         accessibilityRole="alert"
-        style={{ fontSize: 21, fontWeight: '800', textAlign: 'center', color: colors.text }}
+        style={{
+          fontSize: typeScale.page,
+          fontWeight: '700',
+          textAlign: 'center',
+          color: colors.text,
+        }}
       >
         Não foi possível abrir esta tela.
       </Text>

@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
-import { colors } from '@/theme/tokens';
+import { colors, typeScale } from '@/theme/tokens';
 import { apiClient } from '@/services/apiClient';
 import { getAmenities, getPropertyCategories } from '@/features/properties/propertyService';
 import { emptyFilters, purposes, sorts, validate, type Filters } from './model';
@@ -101,7 +101,7 @@ function Form({ close }: { close: () => void }) {
         <View
           style={{ ...row, padding: 14, justifyContent: 'space-between', alignItems: 'center' }}
         >
-          <Text style={{ ...title, fontSize: 22 }}>Filtros</Text>
+          <Text style={{ ...title, fontSize: typeScale.sheet }}>Filtros</Text>
           <Chip label="Cancelar" onPress={close} />
         </View>
         <ScrollView

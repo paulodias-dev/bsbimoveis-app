@@ -22,7 +22,7 @@ import {
   type PaymentResponse,
 } from '@/features/subscription/subscriptionService';
 
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, radius, spacing, typeScale } from '@/theme/tokens';
 import { money as formatCurrency, portalCheckout } from '@/features/commerce/model';
 
 type Feedback = { message: string; tone: 'success' | 'error' };
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   currentHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   currentHeaderCopy: { flex: 1, gap: spacing.xs },
   kicker: { color: colors.brand, fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
-  currentName: { color: colors.text, fontSize: 21, fontWeight: '900' },
+  currentName: { color: colors.text, fontSize: typeScale.page, fontWeight: '900' },
   activeBadge: {
     borderRadius: radius.pill,
     backgroundColor: '#D1FADF',
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   metricLabel: { color: colors.textMuted, fontSize: 11 },
   section: { gap: spacing.md },
   sectionHeader: { gap: spacing.xs },
-  sectionTitle: { color: colors.text, fontSize: 20, fontWeight: '900' },
+  sectionTitle: { color: colors.text, fontSize: typeScale.section, fontWeight: '900' },
   sectionDescription: { color: colors.textMuted, fontSize: 13 },
   cardNotice: { gap: spacing.sm, backgroundColor: colors.surfaceAlt },
   cardNoticeTitle: { color: colors.text, fontSize: 15, fontWeight: '900' },
