@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { Text } from '@/components/ui/Kit';
+import { feedback, Sheet, Text } from '@/components/ui/Kit';
 import { Alert, Image, Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import type { Property } from '@/types/api';
@@ -57,6 +58,7 @@ export function PhotosStep({
   const remaining = photoLimit == null ? null : Math.max(photoLimit - photos.length, 0);
 
   const [preparing, setPreparing] = useState(false);
+  const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
   const locked = preparing || isUploading || busyPhotoId !== null;
   async function pickPhotos(mode: 'batch' | 'crop' | 'camera') {
     if (locked) return;
@@ -135,25 +137,67 @@ export function PhotosStep({
             <Text style={styles.metricLabel}>disponíveis</Text>
           </View>
         </View>
-        <Button
-          label={isUploading ? 'Enviando fotos...' : 'Selecionar fotos'}
-          loading={isUploading || preparing}
-          disabled={locked || remaining === 0}
-          onPress={() => void pickPhotos('batch')}
-        />
-        <Button
-          label="Recortar e enviar uma foto"
-          variant="secondary"
-          disabled={locked || remaining === 0}
-          onPress={() => void pickPhotos('crop')}
-        />
-        <Button
-          label="Usar câmera"
-          variant="secondary"
-          disabled={locked || remaining === 0}
-          onPress={() => void pickPhotos('camera')}
-        />
+        <View style={styles.sourceActions}>
+          <Button
+            label={isUploading ? 'Enviando fotos...' : 'Selecionar fotos'}
+            icon={<Ionicons name="images-outline" size={21} color={colors.white} />}
+            loading={isUploading || preparing}
+            disabled={locked || remaining === 0}
+            onPress={() => {
+              if (!locked) setSourcePickerOpen(true);
+            }}
+            style={styles.selectPhotosButton}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Usar câmera"
+            accessibilityHint="Tirar e enviar uma foto do imóvel"
+            accessibilityState={{
+              disabled: locked || remaining === 0,
+              busy: preparing || isUploading,
+            }}
+            disabled={locked || remaining === 0}
+            onPress={() => {
+              feedback();
+              void pickPhotos('camera');
+            }}
+            style={({ pressed }) => [
+              styles.cameraButton,
+              pressed && !locked && styles.cameraButtonPressed,
+              (locked || remaining === 0) && styles.disabled,
+            ]}
+          >
+            <Ionicons name="camera-outline" size={25} color={colors.brandDark} />
+          </Pressable>
+        </View>
       </Card>
+
+      {sourcePickerOpen ? (
+        <Sheet title="Adicionar fotos" close={() => setSourcePickerOpen(false)}>
+          <View style={styles.sourceSheetContent}>
+            <Text style={styles.sourceSheetDescription}>
+              Escolha como deseja adicionar imagens ao anúncio.
+            </Text>
+            <Button
+              label="Selecionar várias fotos"
+              icon={<Ionicons name="images-outline" size={21} color={colors.white} />}
+              onPress={() => {
+                setSourcePickerOpen(false);
+                void pickPhotos('batch');
+              }}
+            />
+            <Button
+              label="Selecionar e recortar uma foto"
+              variant="secondary"
+              icon={<Ionicons name="crop-outline" size={21} color={colors.brandDark} />}
+              onPress={() => {
+                setSourcePickerOpen(false);
+                void pickPhotos('crop');
+              }}
+            />
+          </View>
+        </Sheet>
+      ) : null}
 
       {photos.length === 0 ? (
         <Card>
@@ -240,6 +284,21 @@ export function PhotosStep({
 const styles = StyleSheet.create({
   container: { gap: spacing.md },
   headerCard: { gap: spacing.md },
+  sourceActions: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.sm },
+  selectPhotosButton: { flex: 1 },
+  cameraButton: {
+    width: 56,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.brandSoft,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.brand,
+  },
+  cameraButtonPressed: { opacity: 0.84, transform: [{ scale: 0.99 }] },
+  sourceSheetContent: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  sourceSheetDescription: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   title: { color: colors.text, fontSize: 18, fontWeight: '900' },
   description: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   metrics: { flexDirection: 'row', gap: spacing.sm },
