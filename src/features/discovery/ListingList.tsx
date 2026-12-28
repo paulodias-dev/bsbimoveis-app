@@ -23,12 +23,15 @@ import { emptyFilters, uniqueProperties, purposes, type Filters, type Viewport }
 import { useListings, useSearch } from './queries';
 import { SearchSheet } from './SearchSheet';
 import { filterTags, hasRestrictions } from './searchUi';
+import { useTabSurface } from '@/navigation/TabSurface';
 
 export function ListingList({ favorites = false }: { favorites?: boolean }) {
   const { isAuthenticated, isBootstrapping } = useAuth();
   const { filters, apply, bounds } = useSearch();
   const [searchOpen, setSearchOpen] = useState(false);
   const mode = useResultView((s) => s.mode);
+  const tabSurface = useTabSurface();
+  const tabBarReserve = tabSurface?.reserve ?? 0;
   const { width } = useWindowDimensions();
   const layout = gridLayout(width);
   const grid = !favorites && mode === 'grid';
@@ -83,7 +86,11 @@ export function ListingList({ favorites = false }: { favorites?: boolean }) {
     .filter(Boolean)
     .join(', ');
   return (
-    <Screen scroll={false} contentStyle={{ paddingBottom: 0, paddingHorizontal: 12, gap: 0 }}>
+    <Screen
+      scroll={false}
+      underlayTabBar
+      contentStyle={{ paddingBottom: 0, paddingHorizontal: 12, gap: 0 }}
+    >
       <FlatList
         key={JSON.stringify(favorites ? ['favorites'] : [filters, bounds, grid, columns])}
         numColumns={columns}
@@ -95,7 +102,7 @@ export function ListingList({ favorites = false }: { favorites?: boolean }) {
         windowSize={7}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ gap: 16, paddingBottom: 20 }}
+        contentContainerStyle={{ gap: 16, paddingBottom: 20 + tabBarReserve }}
         refreshing={query.isRefetching}
         onRefresh={() => void query.refetch()}
         ListHeaderComponent={

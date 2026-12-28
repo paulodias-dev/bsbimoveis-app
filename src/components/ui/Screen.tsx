@@ -15,6 +15,7 @@ import { colors, spacing } from '@/theme/tokens';
 
 interface ScreenProps extends PropsWithChildren {
   scroll?: boolean;
+  underlayTabBar?: boolean;
   header?: ReactNode;
   footer?: ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
@@ -24,6 +25,7 @@ interface ScreenProps extends PropsWithChildren {
 export function Screen({
   children,
   scroll = true,
+  underlayTabBar = false,
   header,
   footer,
   contentStyle,
@@ -40,6 +42,7 @@ export function Screen({
       : ['/entrar', '/cadastro', '/recuperar-senha', '/comparar'].includes(pathname)
         ? ['bottom', 'left', 'right']
         : ['top', 'left', 'right'];
+  const safeAreaReserve = !scroll && underlayTabBar ? 0 : reserve;
 
   const content = (
     <View
@@ -61,7 +64,7 @@ export function Screen({
         style={[
           styles.safeArea,
           isPanel && styles.panelSafeArea,
-          !scroll && { paddingBottom: reserve },
+          !scroll && safeAreaReserve > 0 && { paddingBottom: safeAreaReserve },
         ]}
         edges={edges}
       >
