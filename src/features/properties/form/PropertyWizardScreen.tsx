@@ -430,7 +430,9 @@ function Wizard({ owner, propertyId }: PropertyWizardScreenProps & { owner: numb
     setIsUploading(true);
     showFeedback(null);
     try {
-      const response = await uploadPropertyPhotos(property.id, images);
+      const response = await uploadPropertyPhotos(property.id, images, (nextProperty) => {
+        sync(nextProperty);
+      });
       sync(response.data);
       showFeedback(response.message ?? 'Fotos enviadas com sucesso.', 'success');
     } catch (error) {

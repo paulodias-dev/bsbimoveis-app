@@ -11,6 +11,15 @@ interface RequestOptions {
   timeoutMs?: number;
 }
 
+interface UploadFileOptions {
+  auth?: boolean;
+  signal?: AbortSignal;
+  skipAuthRefresh?: boolean;
+  timeoutMs?: number;
+  fieldName?: string;
+  mimeType?: string;
+}
+
 interface AuthBridge {
   generation?: () => number;
   getAccessToken?: () => string | null;
@@ -43,8 +52,8 @@ async function parseBody<T>(response: Response): Promise<T | null> {
   }
 }
 
-function toError(response: Response, payload: ApiErrorPayload | null): ApiRequestError {
-  if (response.status === 422 && payload) {
+function toErrorForStatus(status: number, payload: ApiErrorPayload | null): ApiRequestError {
+  if (status === 422 && payload) {
     const fields =
       (payload as ApiErrorPayload & { errors?: Record<string, unknown> }).errors ??
       payload.error?.details;
@@ -54,30 +63,34 @@ function toError(response: Response, payload: ApiErrorPayload | null): ApiReques
     if (Array.isArray(first))
       return new ApiRequestError(first[0], 422, payload.error?.type, fields);
   }
-  if (response.status === 429)
+  if (status === 429)
     return new ApiRequestError('Muitas tentativas. Aguarde um momento e tente de novo.', 429);
-  if (response.status >= 500)
+  if (status >= 500)
     return new ApiRequestError(
       'Serviço temporariamente indisponível. Tente novamente.',
-      response.status,
+      status,
     );
   const fallback =
-    response.status === 401
+    status === 401
       ? 'Sua sessão expirou. Entre novamente para continuar.'
-      : response.status === 403
+      : status === 403
         ? 'Você não tem permissão para realizar esta ação.'
-        : response.status === 404
+        : status === 404
           ? 'Registro não encontrado.'
-          : response.status === 422
+          : status === 422
             ? 'Revise os dados informados e tente novamente.'
             : 'Não foi possível concluir a solicitação.';
 
   return new ApiRequestError(
     (typeof payload?.message === 'string' && payload.message.trim()) || fallback,
-    response.status,
+    status,
     payload?.error?.type,
     payload?.error?.details,
   );
+}
+
+function toError(response: Response, payload: ApiErrorPayload | null): ApiRequestError {
+  return toErrorForStatus(response.status, payload);
 }
 
 async function request<T>(
@@ -168,6 +181,95 @@ async function request<T>(
   return (payload as T) ?? (undefined as T);
 }
 
+async function uploadFile<T>(
+  endpoint: string,
+  fileUri: string,
+  options: UploadFileOptions = {},
+  didRetry = false,
+): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  const shouldUseAuth = options.auth ?? true;
+  const token = shouldUseAuth ? authBridge.getAccessToken?.() : null;
+
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const generation = authBridge.generation?.();
+  function checkSession() {
+    if (shouldUseAuth && generation !== authBridge.generation?.())
+      throw new ApiRequestError(
+        'A conta mudou. Abra a tela novamente.',
+        401,
+        'session_changed',
+      );
+    if (options.signal?.aborted)
+      throw Object.assign(new Error('Operação cancelada.'), { name: 'AbortError' });
+  }
+
+  checkSession();
+  const timeout = options.timeoutMs ?? 180000;
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  options.signal?.addEventListener('abort', cancel);
+  const timer = setTimeout(cancel, timeout);
+  let result: { status: number; body: string };
+
+  try {
+    const { File, UploadType } = await import('expo-file-system');
+    const file = new File(fileUri);
+    result = await file.upload(resolveUrl(endpoint), {
+      uploadType: UploadType.MULTIPART,
+      fieldName: options.fieldName ?? 'file',
+      mimeType: options.mimeType,
+      headers,
+      sessionType: 'foreground',
+      signal: controller.signal,
+    });
+  } catch (error) {
+    checkSession();
+    if (error instanceof ApiRequestError) throw error;
+    throw new ApiRequestError(
+      controller.signal.aborted
+        ? 'O servidor demorou a responder. Verifique a conexão.'
+        : 'Sem conexão com o servidor. Verifique sua internet.',
+      0,
+      controller.signal.aborted ? 'timeout' : 'network',
+    );
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', cancel);
+  }
+
+  checkSession();
+
+  let payload: ApiErrorPayload | T | null = null;
+  if (result.body.trim()) {
+    try {
+      payload = JSON.parse(result.body) as ApiErrorPayload | T;
+    } catch {
+      if (result.status >= 200 && result.status < 300)
+        throw new ApiRequestError('Resposta inválida do servidor.', 502);
+    }
+  }
+
+  if (result.status === 401 && token && !options.skipAuthRefresh) {
+    const current = authBridge.getAccessToken?.();
+    if (!didRetry) {
+      const next = current !== token ? current : await authBridge.refreshAccessToken?.();
+      checkSession();
+      if (next && next === authBridge.getAccessToken?.())
+        return uploadFile<T>(endpoint, fileUri, options, true);
+    }
+    if (token === authBridge.getAccessToken?.()) await authBridge.clearAuth?.();
+  }
+
+  if (result.status < 200 || result.status >= 300)
+    throw toErrorForStatus(result.status, payload as ApiErrorPayload | null);
+  if (payload === null)
+    throw new ApiRequestError('Resposta vazia do servidor.', 502);
+
+  return payload as T;
+}
+
 export const apiClient = {
   get<T>(endpoint: string, options?: Omit<RequestOptions, 'body'>) {
     return request<T>('GET', endpoint, options);
@@ -183,5 +285,8 @@ export const apiClient = {
   },
   delete<T>(endpoint: string, options?: Omit<RequestOptions, 'body'>) {
     return request<T>('DELETE', endpoint, options);
+  },
+  uploadFile<T>(endpoint: string, fileUri: string, options?: UploadFileOptions) {
+    return uploadFile<T>(endpoint, fileUri, options);
   },
 };

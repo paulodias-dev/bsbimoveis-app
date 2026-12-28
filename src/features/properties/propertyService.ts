@@ -68,18 +68,22 @@ export function imageAssetName(asset: ImagePickerAsset, index: number): string {
 export async function uploadPropertyPhotos(
   propertyId: number,
   images: PreparedPropertyImage[],
+  onUploaded?: (property: Property) => void,
 ) {
-  const form = new FormData();
+  let response: PropertyMutationResponse | null = null;
 
-  images.forEach((image) => {
-    const nativeFile = {
-      uri: image.uri,
-      name: image.name,
-      type: image.type,
-    } as unknown as Blob;
+  for (const image of images) {
+    response = await apiClient.uploadFile<PropertyMutationResponse>(
+      `/properties/${propertyId}/photos`,
+      image.uri,
+      {
+        fieldName: 'photos[]',
+        mimeType: image.type,
+      },
+    );
+    onUploaded?.(response.data);
+  }
 
-    form.append('photos[]', nativeFile);
-  });
-
-  return apiClient.post<PropertyMutationResponse>(`/properties/${propertyId}/photos`, form);
+  if (!response) throw new Error('Nenhuma imagem foi selecionada.');
+  return response;
 }
