@@ -76,7 +76,14 @@ for (const platform of ['android', 'ios']) {
       }
       return names.slice(1);
     }
-    for (const path of ['anuncios', 'favoritos', 'buscar', 'ver-no-mapa', 'conta']) {
+    for (const path of [
+      'anuncios',
+      'favoritos',
+      'buscar',
+      'ver-no-mapa',
+      'conta',
+      'area-do-usuario',
+    ]) {
       assert.deepEqual(routeNames('/' + path), ['(public)', '(tabs)', path]);
     }
     assert.deepEqual(routeNames('/'), ['(public)', '(tabs)', 'index']);

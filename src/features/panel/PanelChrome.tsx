@@ -28,7 +28,7 @@ export function PanelHeader() {
           onPress={() =>
             router.canGoBack()
               ? router.back()
-              : router.replace(account ? '/conta' : '/anuncios')
+              : router.replace(account ? '/conta' : '/area-do-usuario')
           }
         >
           <Ionicons name="chevron-back" size={24} color={colors.text} />

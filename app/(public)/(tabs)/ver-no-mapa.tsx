@@ -1,11 +1,9 @@
-import { Platform } from 'react-native';
-import { env } from '@/config/env';
-import { isRunningInExpoGo } from 'expo';
+import { propertyMapAvailable } from '@/components/maps/availability';
 import { StateView } from '@/components/ui/StateView';
 import { useEffect, useRef, useState } from 'react';
 import { Text } from '@/components/ui/Kit';
 import { ActivityIndicator, FlatList, Image, Pressable, View } from 'react-native';
-import MapView, { Marker, type Region } from 'react-native-maps';
+import MapView, { Marker, type Region } from '@/components/maps/NativeMap';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
@@ -236,10 +234,7 @@ function MapResults({ filters }: { filters: Filters }) {
 }
 export default function MapScreen() {
   const filters = useSearch((s) => s.filters);
-  if (
-    Platform.OS === 'web' ||
-    (Platform.OS === 'android' && !env.mapsAndroidKey && !isRunningInExpoGo())
-  )
+  if (!propertyMapAvailable())
     return (
       <Screen>
         <StateView

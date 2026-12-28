@@ -1,3 +1,5 @@
+import { BlurTargetView } from 'expo-blur';
+import { useScreenBlurTarget } from '@/navigation/TabSurface';
 import { usePathname } from 'expo-router';
 import type { PropsWithChildren, ReactNode } from 'react';
 import {
@@ -28,6 +30,8 @@ export function Screen({
   scrollProps,
 }: ScreenProps) {
   const pathname = usePathname();
+  const { ref, enabled, reserve } = useScreenBlurTarget();
+  const Surface = enabled ? BlurTargetView : View;
   const isPanel = pathname.startsWith('/painel');
   const edges: Edge[] = isPanel
     ? ['left', 'right', 'bottom']
@@ -52,37 +56,50 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView style={[styles.safeArea, isPanel && styles.panelSafeArea]} edges={edges}>
-      {scroll ? (
-        <ScrollView
-          automaticallyAdjustKeyboardInsets
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          {...scrollProps}
-        >
-          {content}
-        </ScrollView>
-      ) : (
-        content
-      )}
-      {footer && (
-        <View
-          style={{
-            padding: 12,
-            borderTopWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: 'white',
-            width: '100%',
-            maxWidth: 960,
-            alignSelf: 'center',
-          }}
-        >
-          {footer}
-        </View>
-      )}
-    </SafeAreaView>
+    <Surface ref={ref} style={{ flex: 1 }}>
+      <SafeAreaView
+        style={[
+          styles.safeArea,
+          isPanel && styles.panelSafeArea,
+          !scroll && { paddingBottom: reserve },
+        ]}
+        edges={edges}
+      >
+        {scroll ? (
+          <ScrollView
+            automaticallyAdjustKeyboardInsets
+            keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            {...scrollProps}
+            contentContainerStyle={[
+              styles.scrollContent,
+              scrollProps?.contentContainerStyle,
+              reserve > 0 && { paddingBottom: reserve },
+            ]}
+          >
+            {content}
+          </ScrollView>
+        ) : (
+          content
+        )}
+        {footer && (
+          <View
+            style={{
+              padding: 12,
+              borderTopWidth: 1,
+              borderColor: colors.border,
+              backgroundColor: 'white',
+              width: '100%',
+              maxWidth: 960,
+              alignSelf: 'center',
+            }}
+          >
+            {footer}
+          </View>
+        )}
+      </SafeAreaView>
+    </Surface>
   );
 }
 

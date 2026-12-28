@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View, Image, Pressable } from 'react-native';
 import { Text } from '@/components/ui/Kit';
 import { Actions } from '@/features/discovery/Actions';
-import { colors } from '@/theme/tokens';
+import { colors, typeScale } from '@/theme/tokens';
 import type { Property } from '@/types/api';
 import { propertyLocation, propertyPrice, purposeLabel } from '@/utils/format';
 
@@ -78,7 +78,7 @@ export function PropertyCard({
             </Text>
           )}
         </View>
-        <Text style={{ fontSize: 23, letterSpacing: -0.6, fontWeight: '800' }}>
+        <Text style={{ fontSize: typeScale.metric, letterSpacing: -0.3, fontWeight: '700' }}>
           {propertyPrice(p)}
         </Text>
         <Text numberOfLines={1} style={{ fontWeight: '700', fontSize: 16 }}>

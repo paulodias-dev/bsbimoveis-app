@@ -1,8 +1,9 @@
+import { propertyMapAvailable } from '@/components/maps/availability';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { Text } from '@/components/ui/Kit';
 import { StyleSheet, View } from 'react-native';
-import MapView, { Marker, type Region } from 'react-native-maps';
+import MapView, { Marker, type Region } from '@/components/maps/NativeMap';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { colors, radius, spacing } from '@/theme/tokens';
@@ -22,6 +23,7 @@ const fallbackRegion: Region = {
 };
 
 export function AddressStep({ onFeedback }: AddressStepProps) {
+  const mapAvailable = propertyMapAvailable();
   const { control, getValues, setValue, clearErrors } = useFormContext<PropertyFormValues>();
   const postalCode = useWatch({ control, name: 'postal_code' });
   const latitude = useWatch({ control, name: 'latitude' });
@@ -72,7 +74,12 @@ export function AddressStep({ onFeedback }: AddressStepProps) {
         latitudeDelta: 0.02,
         longitudeDelta: 0.02,
       });
-      onFeedback('Endereço localizado. Arraste o pino para ajustar a posição.', 'success');
+      onFeedback(
+        mapAvailable
+          ? 'Endereço localizado. Arraste o pino para ajustar a posição.'
+          : 'Endereço localizado. Confira as coordenadas.',
+        'success',
+      );
     } catch (error) {
       onFeedback(
         error instanceof Error ? error.message : 'Não foi possível localizar o endereço.',
@@ -195,40 +202,53 @@ export function AddressStep({ onFeedback }: AddressStepProps) {
         <View style={styles.mapHeader}>
           <View style={styles.mapHeaderText}>
             <Text style={styles.sectionTitle}>Posição do imóvel</Text>
-            <Text style={styles.sectionHint}>Arraste o pino para corrigir a localização.</Text>
+            <Text style={styles.sectionHint}>
+              {mapAvailable
+                ? 'Arraste o pino para corrigir a localização.'
+                : 'Mapa indisponível. Localize o endereço ou informe as coordenadas.'}
+            </Text>
           </View>
         </View>
-        <View style={styles.mapShell}>
-          <MapView
-            style={StyleSheet.absoluteFill}
-            region={mapRegion}
-            onRegionChangeComplete={setMapRegion}
-          >
-            <Marker
-              coordinate={coordinate}
-              draggable
-              onDragEnd={(event) => {
-                const next = event.nativeEvent.coordinate;
-                setValue('latitude', next.latitude.toFixed(6), {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                });
-                setValue('longitude', next.longitude.toFixed(6), {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                });
-                clearErrors(['latitude', 'longitude']);
-              }}
-            />
-          </MapView>
-        </View>
+        {mapAvailable ? (
+          <View style={styles.mapShell}>
+            <MapView
+              style={StyleSheet.absoluteFill}
+              region={mapRegion}
+              onRegionChangeComplete={setMapRegion}
+            >
+              <Marker
+                coordinate={coordinate}
+                draggable
+                onDragEnd={(event) => {
+                  const next = event.nativeEvent.coordinate;
+                  setValue('latitude', next.latitude.toFixed(6), {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                  setValue('longitude', next.longitude.toFixed(6), {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                  clearErrors(['latitude', 'longitude']);
+                }}
+              />
+            </MapView>
+          </View>
+        ) : (
+          <View style={{ gap: 8 }}>
+            <FormTextField name="latitude" label="Latitude" placeholder="-15.793889" />
+            <FormTextField name="longitude" label="Longitude" placeholder="-47.882778" />
+          </View>
+        )}
         <Text style={styles.coordinates}>
           {latitude && longitude
             ? 'Coordenadas: ' +
               Number(latitude).toFixed(6) +
               ', ' +
               Number(longitude).toFixed(6)
-            : 'Localize o endereço ou arraste o pino para confirmar a posição.'}
+            : mapAvailable
+              ? 'Localize o endereço ou arraste o pino para confirmar a posição.'
+              : 'Localize o endereço ou informe as coordenadas.'}
         </Text>
       </Card>
     </View>

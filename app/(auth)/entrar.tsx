@@ -183,7 +183,10 @@ export default function LoginScreen() {
           label="Criar conta"
           variant="secondary"
           onPress={() =>
-            router.push({ pathname: '/cadastro', params: { returnTo: returnTo ?? '/conta' } })
+            router.push({
+              pathname: '/cadastro',
+              params: { returnTo: returnTo ?? '/area-do-usuario' },
+            })
           }
         />
       </View>

@@ -24,7 +24,7 @@ import { Screen } from '@/components/ui/Screen';
 import { StateView } from '@/components/ui/StateView';
 import { env } from '@/config/env';
 
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, radius, spacing, typeScale } from '@/theme/tokens';
 import type { PropertyPhoto } from '@/types/api';
 import { propertyLocation, propertyPrice, purposeLabel } from '@/utils/format';
 
@@ -154,10 +154,13 @@ export default function PropertyDetailsScreen() {
         />
       )}
       <View style={{ gap: 6 }}>
-        <Text style={{ fontSize: 30, fontWeight: '800', letterSpacing: -0.9 }}>
+        <Text style={{ fontSize: typeScale.price, fontWeight: '700', letterSpacing: -0.3 }}>
           {propertyPrice(property)}
         </Text>
-        <Text accessibilityRole="header" style={{ fontSize: 21, fontWeight: '700' }}>
+        <Text
+          accessibilityRole="header"
+          style={{ fontSize: typeScale.page, fontWeight: '700' }}
+        >
           {property.title}
         </Text>
         <Text style={styles.location}>
@@ -308,8 +311,8 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 27,
-    lineHeight: 33,
+    fontSize: typeScale.page,
+    lineHeight: 26,
     fontWeight: '900',
   },
   location: {
@@ -318,7 +321,7 @@ const styles = StyleSheet.create({
   },
   price: {
     color: colors.brandDark,
-    fontSize: 24,
+    fontSize: typeScale.price,
     fontWeight: '900',
   },
   actions: {

@@ -18,7 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { isLoaded } from 'expo-font';
-import { colors } from '@/theme/tokens';
+import { colors, typeScale } from '@/theme/tokens';
 
 export function Text({ style, ...rest }: TextProps) {
   const weight = Number(StyleSheet.flatten(style)?.fontWeight ?? 400);
@@ -70,7 +70,9 @@ export function Brand() {
   return (
     <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
       <Image source={require('../../../assets/splash.png')} style={{ width: 46, height: 46 }} />
-      <Text style={{ fontSize: 23, letterSpacing: -1, fontWeight: '800' }}>BSB Imóveis</Text>
+      <Text style={{ fontSize: typeScale.brand, letterSpacing: -0.4, fontWeight: '700' }}>
+        BSB Imóveis
+      </Text>
     </View>
   );
 }
@@ -161,7 +163,10 @@ export function Sheet({
               alignItems: 'center',
             }}
           >
-            <Text numberOfLines={2} style={{ flex: 1, fontSize: 19, fontWeight: '800' }}>
+            <Text
+              numberOfLines={2}
+              style={{ flex: 1, fontSize: typeScale.sheet, fontWeight: '700' }}
+            >
               {title}
             </Text>
             <Pressable

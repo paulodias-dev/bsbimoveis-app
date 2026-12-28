@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { Text } from './Kit';
-import { colors } from '@/theme/tokens';
+import { colors, typeScale } from '@/theme/tokens';
 export function PageHeader({
   title,
   description,
@@ -13,7 +13,7 @@ export function PageHeader({
     <View style={{ gap: 6 }}>
       <Text
         accessibilityRole="header"
-        style={{ fontSize: 26, letterSpacing: -0.8, fontWeight: '800' }}
+        style={{ fontSize: typeScale.page, letterSpacing: -0.3, fontWeight: '700' }}
       >
         {title}
       </Text>

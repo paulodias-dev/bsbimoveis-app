@@ -2,13 +2,15 @@ import { Contact } from '@/features/commerce/Contact';
 import { SavedSearch } from '@/features/commerce/SavedSearch';
 import { router } from 'expo-router';
 import { Text } from '@/components/ui/Kit';
-import { ScrollView, FlatList, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { ScrollView, FlatList, View, TextInput, Pressable } from 'react-native';
 import { PropertyCard } from '@/components/properties/PropertyCard';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { StateView } from '@/components/ui/StateView';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { colors } from '@/theme/tokens';
+import { colors, typeScale } from '@/theme/tokens';
 import { CompareLink } from './Actions';
 import { Chip, FilterButton } from './Filters';
 import { emptyFilters, uniqueProperties, sorts, purposes } from './model';
@@ -17,6 +19,9 @@ import { useListings, useSearch } from './queries';
 export function ListingList({ favorites = false }: { favorites?: boolean }) {
   const { isAuthenticated, isBootstrapping } = useAuth();
   const { filters, apply, bounds, setBounds } = useSearch();
+  const [search, setSearch] = useState(filters.q);
+  useEffect(() => setSearch(filters.q), [filters.q]);
+  const submit = () => apply({ ...filters, q: search.trim() });
   const query = useListings(
     favorites ? 'favorites' : 'results',
     favorites ? emptyFilters : filters,
@@ -55,7 +60,12 @@ export function ListingList({ favorites = false }: { favorites?: boolean }) {
     <Screen scroll={false} contentStyle={{ paddingBottom: 0, gap: 10 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         <Text
-          style={{ fontSize: 21, fontWeight: '900', color: colors.text, marginRight: 'auto' }}
+          style={{
+            fontSize: typeScale.page,
+            fontWeight: '700',
+            color: colors.text,
+            marginRight: 'auto',
+          }}
         >
           {favorites ? 'Favoritos' : 'Imóveis'}
           {total != null ? ' (' + total + ')' : ''}
@@ -67,6 +77,50 @@ export function ListingList({ favorites = false }: { favorites?: boolean }) {
           </>
         )}
       </View>
+      {!favorites && (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            paddingLeft: 12,
+            backgroundColor: colors.surfaceAlt,
+            borderRadius: 14,
+          }}
+        >
+          <Ionicons name="search-outline" size={20} color={colors.textMuted} />
+          <TextInput
+            accessibilityLabel="Buscar imóveis por cidade, bairro ou região"
+            placeholder="Cidade, bairro ou região"
+            placeholderTextColor={colors.textMuted}
+            value={search}
+            onChangeText={setSearch}
+            onSubmitEditing={submit}
+            returnKeyType="search"
+            maxLength={160}
+            style={{
+              flex: 1,
+              minHeight: 46,
+              fontSize: 14,
+              fontFamily: 'Inter_400Regular',
+              color: colors.text,
+            }}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Pesquisar imóveis"
+            onPress={submit}
+            style={{
+              minWidth: 44,
+              minHeight: 44,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="arrow-forward" size={22} color={colors.brandDark} />
+          </Pressable>
+        </View>
+      )}
       {!favorites && bounds && (
         <Chip label="Área do mapa · Remover" active onPress={() => setBounds()} />
       )}

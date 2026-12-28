@@ -11,7 +11,7 @@ import { Screen } from '@/components/ui/Screen';
 import { StateView } from '@/components/ui/StateView';
 import { getMyReferralSummary } from '@/features/referrals/referralService';
 import type { ReferralUseSummary } from '@/features/referrals/types';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, radius, spacing, typeScale } from '@/theme/tokens';
 
 function formatDate(value: string | null | undefined): string {
   if (!value) return 'Não definida';
@@ -135,7 +135,9 @@ export default function ReferralsScreen() {
                 {code.status_label ?? 'Status do cupom'}
               </Text>
             </View>
-            <Text style={styles.code}>{code.code}</Text>
+            <Text selectable style={styles.code}>
+              {code.code}
+            </Text>
             <Text style={styles.description}>
               Compartilhe com clientes e parceiros. O link já preenche o cupom no cadastro.
             </Text>
@@ -281,8 +283,8 @@ function Metric({
 
 const styles = StyleSheet.create({
   couponCard: { gap: spacing.md, backgroundColor: '#F4FAF7', borderColor: '#C2E4CF' },
-  couponHeader: { flexDirection: 'row', gap: spacing.md },
-  couponCopy: { flex: 1, gap: spacing.sm },
+  couponHeader: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  couponCopy: { flex: 1, minWidth: 160, gap: spacing.sm },
   statusBadge: {
     alignSelf: 'flex-start',
     borderRadius: radius.pill,
@@ -290,16 +292,21 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   statusText: { fontSize: 10, fontWeight: '900' },
-  code: { color: colors.brandDark, fontSize: 30, fontWeight: '900', letterSpacing: 1.4 },
+  code: {
+    color: colors.brandDark,
+    fontSize: typeScale.code,
+    fontWeight: '700',
+    letterSpacing: 0.25,
+  },
   description: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
   useCard: {
-    minWidth: 94,
+    minWidth: 76,
     borderRadius: radius.md,
     backgroundColor: colors.white,
-    padding: spacing.md,
+    padding: spacing.sm,
     alignItems: 'center',
   },
-  useCount: { color: colors.text, fontSize: 25, fontWeight: '900' },
+  useCount: { color: colors.text, fontSize: typeScale.metric, fontWeight: '700' },
   useLabel: { color: colors.textMuted, fontSize: 11 },
   remaining: {
     color: colors.brand,
@@ -321,7 +328,7 @@ const styles = StyleSheet.create({
   metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   metricCard: { width: '48%', gap: spacing.xs },
   metricLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '800' },
-  metricValue: { color: colors.text, fontSize: 24, fontWeight: '900' },
+  metricValue: { color: colors.text, fontSize: typeScale.metric, fontWeight: '700' },
   metricDescription: { color: colors.textMuted, fontSize: 11, lineHeight: 16 },
   programCard: { gap: spacing.sm },
   sectionKicker: { color: colors.brand, fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },

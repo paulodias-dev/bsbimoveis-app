@@ -11,7 +11,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Screen } from '@/components/ui/Screen';
 import { StateView } from '@/components/ui/StateView';
 import { usePainelStore } from '@/stores/usePainelStore';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, radius, spacing, typeScale } from '@/theme/tokens';
 import type { Property } from '@/types/api';
 import { formatCurrency } from '@/utils/format';
 
@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
   metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   metricCard: { width: '48%', gap: spacing.xs },
   metricLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '800' },
-  metricNumber: { color: colors.text, fontSize: 23, fontWeight: '900' },
+  metricNumber: { color: colors.text, fontSize: typeScale.metric, fontWeight: '700' },
   metricDescription: { color: colors.textMuted, fontSize: 11, lineHeight: 16 },
   chartCard: { gap: spacing.md },
   sectionHeader: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },

@@ -1,3 +1,4 @@
+import { typeScale } from '@/theme/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Text } from '@/components/ui/Kit';
@@ -43,7 +44,10 @@ export function Terms() {
       )}
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <SafeAreaView style={{ flex: 1, padding: 20, gap: 16 }}>
-          <Text accessibilityRole="header" style={{ fontWeight: '800', fontSize: 20 }}>
+          <Text
+            accessibilityRole="header"
+            style={{ fontWeight: '800', fontSize: typeScale.sheet }}
+          >
             {query.data?.title || 'Termos de Uso'}
           </Text>
           {query.isError ? (
