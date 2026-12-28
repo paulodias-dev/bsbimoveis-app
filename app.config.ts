@@ -56,6 +56,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     plugins: [
       'expo-router',
       './plugins/withJitpackRepository',
+      './plugins/withAndroidProguardRules',
       [
         'expo-splash-screen',
         { image: './assets/splash.png', imageWidth: 156, backgroundColor: '#ffffff' },
