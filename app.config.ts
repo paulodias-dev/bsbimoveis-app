@@ -5,6 +5,8 @@ function resolveGoogleAuthMode(value: string | undefined) {
   return normalized === 'authsession' || normalized === 'disabled' ? normalized : 'native';
 }
 
+const EAS_PROJECT_ID = 'f8ddfe5c-4d03-4ee2-a9e5-b8be0c81b790';
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   if (process.env.EAS_BUILD_PROFILE === 'production') {
     const { releaseIssues, assetIssues } = require('./scripts/release.cjs');
@@ -100,7 +102,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     extra: {
       eas: {
-        projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID,
+        projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID || EAS_PROJECT_ID,
       },
     },
   };
