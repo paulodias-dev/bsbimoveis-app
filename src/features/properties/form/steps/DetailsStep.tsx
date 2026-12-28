@@ -1,5 +1,6 @@
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Card } from '@/components/ui/Card';
 import type { PropertyCategory, PropertyPurpose } from '@/types/api';
 import { colors, radius, spacing } from '@/theme/tokens';
@@ -136,13 +137,21 @@ export function DetailsStep({ categories }: DetailsStepProps) {
             <FormTextField name="parking_spaces" label="Vagas" keyboardType="numeric" />
           </View>
           <View style={styles.column}>
-            <FormTextField name="area_useful" label="Área útil (m²)" keyboardType="decimal-pad" />
+            <FormTextField
+              name="area_useful"
+              label="Área útil (m²)"
+              keyboardType="decimal-pad"
+            />
           </View>
         </View>
         <FormTextField name="area_total" label="Área total (m²)" keyboardType="decimal-pad" />
         <View style={styles.twoColumns}>
           <View style={styles.column}>
-            <FormTextField name="condo_fee" label="Condomínio (R$)" keyboardType="decimal-pad" />
+            <FormTextField
+              name="condo_fee"
+              label="Condomínio (R$)"
+              keyboardType="decimal-pad"
+            />
           </View>
           <View style={styles.column}>
             <FormTextField name="iptu" label="IPTU (R$)" keyboardType="decimal-pad" />

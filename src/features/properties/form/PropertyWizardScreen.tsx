@@ -5,7 +5,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FormProvider, useForm, type FieldPath, type UseFormSetError } from 'react-hook-form';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { ZodError } from 'zod';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -222,7 +223,7 @@ function Wizard({ owner, propertyId }: PropertyWizardScreenProps & { owner: numb
     } catch {
       Alert.alert(
         'Anúncio salvo no portal',
-        'Não foi possível guardar a etapa neste aparelho. Retome em Meus imóveis.',
+        'Não foi possível guardar a etapa neste aparelho. Retome em Meus anúncios.',
       );
     }
   }
@@ -562,7 +563,7 @@ function Wizard({ owner, propertyId }: PropertyWizardScreenProps & { owner: numb
           actionLabel="Tentar novamente"
           onAction={() => setRetry((n) => n + 1)}
         />
-        <Button label="Meus imóveis" onPress={() => router.replace('/painel/imoveis')} />
+        <Button label="Meus anúncios" onPress={() => router.dismissTo('/anuncios')} />
       </Screen>
     );
   if (isLoading) {
@@ -605,7 +606,42 @@ function Wizard({ owner, propertyId }: PropertyWizardScreenProps & { owner: numb
     );
   return (
     <FormProvider {...form}>
-      <Screen>
+      <Screen
+        key={currentStep}
+        footer={
+          <View style={styles.footerActions}>
+            {currentStep > 0 ? (
+              <Button
+                label="Voltar"
+                variant="secondary"
+                disabled={busy}
+                onPress={() => {
+                  navigate(currentStep - 1);
+                }}
+                style={styles.footerButton}
+              />
+            ) : null}
+            <Button
+              label={currentStep < 3 ? 'Salvar e continuar' : primaryLabel}
+              loading={isSaving || isPublishing}
+              disabled={busy || (currentStep === 4 && publicationLocked)}
+              onPress={() => {
+                if (property?.publication_status === 'approved' && changed(currentStep))
+                  Alert.alert(
+                    'Enviar para nova revisão?',
+                    'Ao salvar as alterações, o anúncio sairá da vitrine até nova aprovação.',
+                    [
+                      { text: 'Cancelar', style: 'cancel' },
+                      { text: 'Salvar', onPress: () => void handlePrimaryAction() },
+                    ],
+                  );
+                else void handlePrimaryAction();
+              }}
+              style={[styles.footerButton, { flex: 2 }]}
+            />
+          </View>
+        }
+      >
         <PageHeader
           eyebrow={isEditMode ? 'Editar anúncio' : 'Cadastro de imóvel'}
           title={isEditMode ? property?.title || 'Editar imóvel' : 'Novo anúncio'}
@@ -615,52 +651,56 @@ function Wizard({ owner, propertyId }: PropertyWizardScreenProps & { owner: numb
                 (property.publication_status === 'approved'
                   ? ' · Alterar os dados envia o anúncio para nova revisão.'
                   : '')
-              : 'Salve cada etapa para retomar depois em Meus imóveis.'
+              : 'Salve cada etapa para retomar depois em Meus anúncios.'
           }
         />
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.stepBar}
-        >
-          {steps.map((step, index) => {
-            const active = currentStep === index;
-            const unlocked = index <= maxUnlockedStep;
-            const completed = index < currentStep || index < maxUnlockedStep;
-            return (
+        <View style={{ gap: 8 }}>
+          <Text style={{ color: colors.brand, fontWeight: '700' }}>
+            Etapa {currentStep + 1} de {steps.length} · {steps[currentStep]?.label}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {steps.map((step, index) => (
               <Pressable
                 key={step.id}
-                disabled={!unlocked || busy}
-                onPress={() => {
-                  navigate(index);
+                accessibilityRole="button"
+                accessibilityLabel={step.label}
+                accessibilityState={{
+                  selected: index === currentStep,
+                  disabled: busy || index > maxUnlockedStep,
                 }}
-                style={[
-                  styles.step,
-                  active && styles.stepActive,
-                  !unlocked && styles.stepLocked,
-                ]}
+                disabled={busy || index > maxUnlockedStep}
+                onPress={() => navigate(index)}
+                style={{ flex: 1, minHeight: 44, justifyContent: 'center', gap: 5 }}
               >
                 <View
-                  style={[styles.stepNumber, (active || completed) && styles.stepNumberActive]}
+                  style={{
+                    height: 6,
+                    borderRadius: 4,
+                    backgroundColor:
+                      index <= currentStep
+                        ? colors.brand
+                        : index <= maxUnlockedStep
+                          ? '#99cdb6'
+                          : colors.border,
+                  }}
+                />
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={{
+                    fontWeight: '600',
+                    fontSize: 11,
+                    textAlign: 'center',
+                    color: index === currentStep ? colors.brand : colors.textMuted,
+                  }}
                 >
-                  <Text
-                    style={[
-                      styles.stepNumberText,
-                      (active || completed) && styles.stepNumberTextActive,
-                    ]}
-                  >
-                    {completed ? '✓' : index + 1}
-                  </Text>
-                </View>
-                <Text style={[styles.stepLabel, active && styles.stepLabelActive]}>
-                  {step.label}
+                  {index === 2 ? 'Itens' : step.label}
                 </Text>
               </Pressable>
-            );
-          })}
-        </ScrollView>
-
+            ))}
+          </View>
+        </View>
         {feedback ? (
           <Card
             style={feedback.tone === 'error' ? styles.feedbackError : styles.feedbackSuccess}
@@ -697,44 +737,12 @@ function Wizard({ owner, propertyId }: PropertyWizardScreenProps & { owner: numb
             <ReviewStep values={getValues()} property={property} categories={categories} />
           ) : null}
         </View>
-        <View style={styles.footerActions}>
-          {currentStep > 0 ? (
-            <Button
-              label="Voltar"
-              variant="secondary"
-              disabled={busy}
-              onPress={() => {
-                navigate(currentStep - 1);
-              }}
-              style={styles.footerButton}
-            />
-          ) : null}
-          <Button
-            label={primaryLabel}
-            loading={isSaving || isPublishing}
-            disabled={busy || (currentStep === 4 && publicationLocked)}
-            onPress={() => {
-              if (property?.publication_status === 'approved' && changed(currentStep))
-                Alert.alert(
-                  'Enviar para nova revisão?',
-                  'Ao salvar as alterações, o anúncio sairá da vitrine até nova aprovação.',
-                  [
-                    { text: 'Cancelar', style: 'cancel' },
-                    { text: 'Salvar', onPress: () => void handlePrimaryAction() },
-                  ],
-                );
-              else void handlePrimaryAction();
-            }}
-            style={styles.footerButton}
-          />
-        </View>
-
         <Button
           disabled={busy}
-          label="Voltar para meus imóveis"
+          label="Voltar para meus anúncios"
           variant="secondary"
           onPress={() => {
-            const exit = () => router.replace('/painel/imoveis');
+            const exit = () => router.dismissTo('/anuncios');
             if (changed(currentStep) || (!property && isDirty))
               Alert.alert('Sair sem salvar?', 'Os dados ainda não salvos serão descartados.', [
                 { text: 'Continuar editando', style: 'cancel' },
@@ -749,33 +757,6 @@ function Wizard({ owner, propertyId }: PropertyWizardScreenProps & { owner: numb
 }
 
 const styles = StyleSheet.create({
-  stepBar: { gap: spacing.sm, paddingRight: spacing.md },
-  step: {
-    minWidth: 104,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: spacing.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  stepActive: { borderColor: colors.brand, backgroundColor: colors.brandSoft },
-  stepLocked: { opacity: 0.45 },
-  stepNumber: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepNumberActive: { backgroundColor: colors.brand },
-  stepNumberText: { color: colors.textMuted, fontSize: 12, fontWeight: '900' },
-  stepNumberTextActive: { color: colors.white },
-  stepLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '800' },
-  stepLabelActive: { color: colors.brandDark },
   feedbackSuccess: { borderColor: '#6CE9A6', backgroundColor: '#ECFDF3' },
   feedbackSuccessText: { color: '#027A48', fontSize: 13, fontWeight: '700' },
   feedbackError: { borderColor: '#FDA29B', backgroundColor: '#FEF3F2' },

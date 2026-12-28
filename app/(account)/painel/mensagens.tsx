@@ -1,6 +1,10 @@
+import { usePainelStore } from '@/stores/usePainelStore';
+import { Image, Pressable } from 'react-native';
+import { useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Alert, FlatList, Linking, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { Alert, FlatList, Linking, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
 import { Card } from '@/components/ui/Card';
@@ -24,6 +28,14 @@ function Inbox({ owner, property }: { owner: number | null; property: number }) 
   const [id, setId] = useState(property),
     [term, setTerm] = useState(''),
     [unread, setUnread] = useState(false);
+  const [expanded, expand] = useState<number>();
+  const { properties, hydrate } = usePainelStore();
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
+  const covers = new Map(
+    properties.map((p) => [p.id, p.cover_photo?.url ?? p.photos?.[0]?.url]),
+  );
   const messages = (query.data ?? []).filter((l) => !id || l.property?.id === id);
   const rows = filterLeads(messages, term, unread);
   const ids = rows.filter((r) => !r.read_at).map((r) => r.id);
@@ -90,6 +102,7 @@ function Inbox({ owner, property }: { owner: number | null; property: number }) 
           />
         }
         renderItem={({ item: l }) => {
+          const cover = l.property && covers.get(l.property.id);
           const phone = phoneBR(l.phone ?? '');
           const open = async (link: string) => {
             try {
@@ -100,13 +113,57 @@ function Inbox({ owner, property }: { owner: number | null; property: number }) 
             }
           };
           return (
-            <Card style={{ gap: 9 }}>
-              <Text style={{ color: colors.textMuted, fontSize: 12 }}>
-                {!l.read_at ? '● NOVO · ' : ''}
-                {new Date(l.created_at).toLocaleString('pt-BR')}
-              </Text>
-              <Text style={{ fontWeight: '900', fontSize: 18 }}>{l.name}</Text>
-              <Text selectable>{l.phone}</Text>
+            <Card
+              style={{
+                gap: 10,
+                padding: 12,
+                borderColor: l.read_at ? colors.border : '#b7dccc',
+              }}
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: expanded === l.id }}
+                onPress={() => expand(expanded === l.id ? undefined : l.id)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+              >
+                {cover ? (
+                  <Image
+                    source={{ uri: cover }}
+                    style={{ width: 52, height: 56, borderRadius: 12 }}
+                  />
+                ) : (
+                  <View
+                    style={{
+                      width: 46,
+                      height: 46,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: 23,
+                      backgroundColor: colors.brandSoft,
+                    }}
+                  >
+                    <Text style={{ color: colors.brand, fontSize: 19, fontWeight: '700' }}>
+                      {l.name.charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                )}
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text
+                    style={{ fontSize: 12, color: l.read_at ? colors.textMuted : colors.brand }}
+                  >
+                    {!l.read_at ? '● NOVO · ' : ''}
+                    {new Date(l.created_at).toLocaleString('pt-BR')}
+                  </Text>
+                  <Text style={{ fontSize: 16, fontWeight: '700' }}>{l.name}</Text>
+                  <Text
+                    style={{ color: colors.textMuted }}
+                    numberOfLines={expanded === l.id ? undefined : 2}
+                  >
+                    {l.message}
+                  </Text>
+                  {expanded === l.id && <Text selectable>{l.phone}</Text>}
+                </View>
+              </Pressable>
               {l.property && (
                 <Text
                   style={{ color: colors.brandDark, fontWeight: '700' }}
@@ -115,9 +172,7 @@ function Inbox({ owner, property }: { owner: number | null; property: number }) 
                   #{l.property.id} · {l.property.title}
                 </Text>
               )}
-              <Text selectable style={{ lineHeight: 21 }}>
-                {l.message}
-              </Text>
+
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
                 {!!phone && (
                   <>

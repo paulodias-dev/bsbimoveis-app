@@ -1,55 +1,20 @@
-import { BlurView } from 'expo-blur';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import type { PropsWithChildren } from 'react';
-import {
-  StyleSheet,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
-import { radius, shadow, spacing } from '@/theme/tokens';
-
-interface GlassCardProps extends PropsWithChildren {
-  style?: StyleProp<ViewStyle>;
-  contentStyle?: StyleProp<ViewStyle>;
-  intensity?: number;
-  padding?: number;
-}
-
+import { Card } from './Card';
 export function GlassCard({
   children,
   style,
   contentStyle,
-  intensity = 42,
-  padding = spacing.lg,
-}: GlassCardProps) {
+  padding = 16,
+}: PropsWithChildren<{
+  style?: StyleProp<ViewStyle>;
+  contentStyle?: StyleProp<ViewStyle>;
+  padding?: number;
+  intensity?: number;
+}>) {
   return (
-    <View style={[styles.shell, style]}>
-      <BlurView
-        intensity={intensity}
-        tint="light"
-        blurMethod="dimezisBlurViewSdk31Plus"
-        style={StyleSheet.absoluteFill}
-      />
-      <View style={[styles.tint, StyleSheet.absoluteFill]} />
-      <View style={[styles.content, { padding }, contentStyle]}>{children}</View>
-    </View>
+    <Card style={[{ padding: 0 }, style]}>
+      <View style={[{ padding }, contentStyle]}>{children}</View>
+    </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  shell: {
-    overflow: 'hidden',
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.78)',
-    backgroundColor: 'rgba(255,255,255,0.48)',
-    ...shadow.card,
-  },
-  tint: {
-    backgroundColor: 'rgba(255,255,255,0.18)',
-  },
-  content: {
-    position: 'relative',
-    zIndex: 1,
-  },
-});

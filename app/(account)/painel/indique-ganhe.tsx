@@ -2,7 +2,8 @@ import { Coupon } from '@/features/commerce/Coupon';
 import { useScope } from '@/features/discovery/queries';
 import { useQuery } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { Share, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -279,7 +280,7 @@ function Metric({
 }
 
 const styles = StyleSheet.create({
-  couponCard: { gap: spacing.md, backgroundColor: '#F8F9FF', borderColor: '#C7D2FE' },
+  couponCard: { gap: spacing.md, backgroundColor: '#F4FAF7', borderColor: '#C2E4CF' },
   couponHeader: { flexDirection: 'row', gap: spacing.md },
   couponCopy: { flex: 1, gap: spacing.sm },
   statusBadge: {

@@ -1,4 +1,4 @@
-import { ListingList } from '@/features/discovery/ListingList';
-export default function PanelFavoritesScreen() {
-  return <ListingList favorites panel />;
+import { Redirect } from 'expo-router';
+export default function Favorites() {
+  return <Redirect href="/favoritos" />;
 }

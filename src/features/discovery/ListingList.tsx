@@ -1,6 +1,8 @@
+import { Contact } from '@/features/commerce/Contact';
 import { SavedSearch } from '@/features/commerce/SavedSearch';
 import { router } from 'expo-router';
-import { FlatList, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { ScrollView, FlatList, View } from 'react-native';
 import { PropertyCard } from '@/components/properties/PropertyCard';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
@@ -12,13 +14,7 @@ import { Chip, FilterButton } from './Filters';
 import { emptyFilters, uniqueProperties, sorts, purposes } from './model';
 import { useListings, useSearch } from './queries';
 
-export function ListingList({
-  favorites = false,
-  panel = false,
-}: {
-  favorites?: boolean;
-  panel?: boolean;
-}) {
+export function ListingList({ favorites = false }: { favorites?: boolean }) {
   const { isAuthenticated, isBootstrapping } = useAuth();
   const { filters, apply, bounds, setBounds } = useSearch();
   const query = useListings(
@@ -38,7 +34,9 @@ export function ListingList({
             title="Seus favoritos"
             description="Entre para acessar os imóveis salvos."
             actionLabel="Entrar na conta"
-            onAction={() => router.push('/entrar')}
+            onAction={() =>
+              router.push({ pathname: '/entrar', params: { returnTo: '/favoritos' } })
+            }
           />
         )}
       </Screen>
@@ -72,6 +70,43 @@ export function ListingList({
       {!favorites && bounds && (
         <Chip label="Área do mapa · Remover" active onPress={() => setBounds()} />
       )}
+      {!favorites && (
+        <View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 6 }}
+          >
+            {(['sale', 'rent', 'seasonal'] as const).map((k) => (
+              <Chip
+                key={k}
+                active={filters.purpose === k}
+                label={purposes[k]}
+                onPress={() => {
+                  apply({ ...filters, purpose: filters.purpose === k ? '' : k });
+                  setBounds(bounds);
+                }}
+              />
+            ))}
+            <Chip
+              label="2+ quartos"
+              active={filters.bedrooms_min === '2'}
+              onPress={() => {
+                apply({ ...filters, bedrooms_min: filters.bedrooms_min === '2' ? '' : '2' });
+                setBounds(bounds);
+              }}
+            />
+            <Chip
+              label="Mais recentes"
+              active={filters.sort === 'newest'}
+              onPress={() => {
+                apply({ ...filters, sort: filters.sort === 'newest' ? 'relevance' : 'newest' });
+                setBounds(bounds);
+              }}
+            />
+          </ScrollView>
+        </View>
+      )}
       <CompareLink />
       <FlatList
         key={JSON.stringify(favorites ? null : [filters, bounds])}
@@ -81,7 +116,7 @@ export function ListingList({
         keyboardShouldPersistTaps="handled"
         data={rows}
         keyExtractor={(p) => String(p.id)}
-        contentContainerStyle={{ gap: 14, paddingBottom: 28 }}
+        contentContainerStyle={{ gap: 19, paddingBottom: 28 }}
         refreshing={query.isRefetching}
         onRefresh={() => void query.refetch()}
         ListHeaderComponent={
@@ -93,34 +128,32 @@ export function ListingList({
               />
             )}
             {!favorites ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View
+                style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}
+              >
                 <Text style={{ flex: 1, color: colors.textMuted }}>{summary}</Text>
                 <SavedSearch />
                 {JSON.stringify(filters) !== JSON.stringify(emptyFilters) && (
                   <Chip label="Limpar" onPress={() => apply(emptyFilters)} />
                 )}
               </View>
-            ) : panel && rows.length ? (
-              <Text style={{ color: colors.textMuted }}>
-                Dos {rows.length} carregados,{' '}
-                {rows.filter((p) => p.cover_photo || p.photos?.length).length} com fotos ·{' '}
-                {rows.reduce((n, p) => n + Number(p.views_count ?? 0), 0)} visualizações ·{' '}
-                {
-                  rows.filter((p) => p.is_published || p.publication_status === 'approved')
-                    .length
-                }{' '}
-                disponíveis
-              </Text>
             ) : (
               <SavedSearch manage />
             )}
           </>
         }
         renderItem={({ item }) => (
-          <PropertyCard
-            property={item}
-            onPress={() => router.push({ pathname: '/imoveis/[id]', params: { id: item.id } })}
-          />
+          <>
+            <PropertyCard
+              property={item}
+              onPress={() =>
+                router.push({ pathname: '/imoveis/[id]', params: { id: item.id } })
+              }
+            />
+            {favorites && (
+              <Contact alertOnly advertiser={item.user_id} id={item.id} title={item.title} />
+            )}
+          </>
         )}
         ListEmptyComponent={
           query.isLoading ? (

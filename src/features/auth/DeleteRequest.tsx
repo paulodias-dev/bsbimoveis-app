@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import {} from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { PasswordField } from '@/components/ui/PasswordField';

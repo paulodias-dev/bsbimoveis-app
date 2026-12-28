@@ -1,7 +1,9 @@
+import { Chip } from '@/features/discovery/Filters';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -35,6 +37,7 @@ export default function SubscriptionScreen() {
   return <SubscriptionPanel key={user?.id} />;
 }
 function SubscriptionPanel() {
+  const [cardPayment, chooseCard] = useState(false);
   const wallet = useWallet(),
     reload = useRefreshCommerce();
   const params = useLocalSearchParams<{ plan?: string }>();
@@ -122,7 +125,7 @@ function SubscriptionPanel() {
       <PageHeader
         eyebrow="Operação"
         title="Assinatura e planos"
-        description="Controle seu plano, vagas disponíveis e pagamento PIX."
+        description="Vagas, validade e formas de pagamento."
       />
 
       {feedback ? (
@@ -220,35 +223,48 @@ function SubscriptionPanel() {
         !selectedPlan.is_free &&
         Number(selectedPlan.price) > 0 ? (
         <>
-          <PixCheckoutForm
-            key={selectedPlan.id}
-            plan={selectedPlan}
-            user={user}
-            onGenerated={(result) => setPayment({ ...result, planId: selectedPlan.id })}
-            onFeedback={handleFeedback}
-          />
-          <Card style={styles.cardNotice}>
-            <Text style={styles.cardNoticeTitle}>Pagamento com cartão</Text>
-            <Text style={styles.cardNoticeText}>
-              Entre no portal com a mesma conta e escolha cartão para o plano{' '}
-              {selectedPlan.name}. Ao voltar, confira sua assinatura.
-            </Text>
-            <Button
-              label="Abrir checkout no portal"
-              variant="secondary"
-              onPress={async () => {
-                try {
-                  await openBrowserAsync(portalCheckout(env.frontendUrl, selectedPlan.id));
-                  await refresh();
-                } catch {
-                  handleFeedback(
-                    'Não foi possível abrir o portal ou atualizar sua assinatura.',
-                    'error',
-                  );
-                }
-              }}
+          <Text style={{ fontWeight: '700', fontSize: 18 }}>Forma de pagamento</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Chip label="Pix" active={!cardPayment} onPress={() => chooseCard(false)} />
+            <Chip
+              label="Cartão no portal"
+              active={cardPayment}
+              onPress={() => chooseCard(true)}
             />
-          </Card>
+          </View>
+          <View style={{ display: cardPayment ? 'none' : 'flex' }}>
+            <PixCheckoutForm
+              key={selectedPlan.id}
+              plan={selectedPlan}
+              user={user}
+              onGenerated={(result) => setPayment({ ...result, planId: selectedPlan.id })}
+              onFeedback={handleFeedback}
+            />
+          </View>
+          {cardPayment && (
+            <Card style={styles.cardNotice}>
+              <Text style={styles.cardNoticeTitle}>Pagamento com cartão</Text>
+              <Text style={styles.cardNoticeText}>
+                Entre no portal com a mesma conta e escolha cartão para o plano{' '}
+                {selectedPlan.name}. Ao voltar, confira sua assinatura.
+              </Text>
+              <Button
+                label="Abrir checkout no portal"
+                variant="secondary"
+                onPress={async () => {
+                  try {
+                    await openBrowserAsync(portalCheckout(env.frontendUrl, selectedPlan.id));
+                    await refresh();
+                  } catch {
+                    handleFeedback(
+                      'Não foi possível abrir o portal ou atualizar sua assinatura.',
+                      'error',
+                    );
+                  }
+                }}
+              />
+            </Card>
+          )}
         </>
       ) : (
         <Text>Este plano não exige pagamento ou está indisponível para compra.</Text>
@@ -281,8 +297,10 @@ const styles = StyleSheet.create({
   },
   activeText: { color: '#027A48', fontSize: 10, fontWeight: '900' },
   inactiveText: { color: colors.textMuted, fontSize: 10, fontWeight: '900' },
-  metrics: { gap: spacing.sm },
+  metrics: { gap: spacing.sm, flexDirection: 'row', flexWrap: 'wrap' },
   metric: {
+    flexGrow: 1,
+    minWidth: 118,
     borderRadius: radius.md,
     backgroundColor: colors.surfaceAlt,
     padding: spacing.md,

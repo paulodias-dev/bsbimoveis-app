@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Text } from '@/components/ui/Kit';
 import {
   Alert,
   Modal,
   Pressable,
   ScrollView,
-  Text,
   View,
   KeyboardAvoidingView,
   Platform,
@@ -34,10 +34,10 @@ export function Chip({
       accessibilityState={{ selected: active }}
       onPress={onPress}
       style={{
-        minHeight: 42,
+        minHeight: 44,
         justifyContent: 'center',
         paddingHorizontal: 13,
-        borderRadius: 22,
+        borderRadius: 14,
         borderWidth: 1,
         borderColor: active ? colors.brand : colors.border,
         backgroundColor: active ? colors.brandSoft : 'white',
@@ -83,7 +83,17 @@ function Form({ close }: { close: () => void }) {
     close();
   }
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView
+      edges={['bottom', 'left', 'right']}
+      style={{
+        height: '91%',
+        marginTop: 'auto',
+        backgroundColor: colors.white,
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
+        overflow: 'hidden',
+      }}
+    >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -276,8 +286,15 @@ export function FilterButton() {
         onPress={() => setOpen(true)}
       />
       {open && (
-        <Modal animationType="slide" onRequestClose={() => setOpen(false)}>
-          <Form close={() => setOpen(false)} />
+        <Modal transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+          <View style={{ flex: 1, backgroundColor: '#15233b66' }}>
+            <Pressable
+              accessibilityLabel="Cancelar filtros"
+              onPress={() => setOpen(false)}
+              style={{ flex: 1 }}
+            />
+            <Form close={() => setOpen(false)} />
+          </View>
         </Modal>
       )}
     </>

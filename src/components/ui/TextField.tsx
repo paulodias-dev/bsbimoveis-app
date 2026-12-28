@@ -1,4 +1,5 @@
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { colors, radius, spacing } from '@/theme/tokens';
 
 interface TextFieldProps extends TextInputProps {
@@ -38,11 +39,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   input: {
+    fontFamily: 'Inter_400Regular',
     minHeight: 48,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceAlt,
     color: colors.text,
     fontSize: 16,
     paddingHorizontal: spacing.md,

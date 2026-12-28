@@ -1,12 +1,6 @@
 import { useState } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type TextInputProps,
-} from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { colors, radius, spacing } from '@/theme/tokens';
 
 interface PasswordFieldProps extends Omit<TextInputProps, 'secureTextEntry'> {
@@ -60,12 +54,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceAlt,
     flexDirection: 'row',
     alignItems: 'center',
   },
   fieldError: { borderColor: colors.danger },
   input: {
+    fontFamily: 'Inter_400Regular',
     flex: 1,
     minHeight: 48,
     color: colors.text,

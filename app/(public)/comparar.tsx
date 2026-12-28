@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Image, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { Image, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Screen } from '@/components/ui/Screen';
 import { Button } from '@/components/ui/Button';
 import { colors } from '@/theme/tokens';
@@ -19,7 +20,9 @@ function Column({ id }: { id: number }) {
         width: cellWidth,
         gap: 10,
         padding: 10,
-        backgroundColor: 'white',
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
         borderRadius: 16,
       }}
     >

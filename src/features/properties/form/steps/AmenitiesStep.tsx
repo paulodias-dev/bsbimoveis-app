@@ -1,5 +1,6 @@
 import { Controller, useFormContext } from 'react-hook-form';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from '@/components/ui/Kit';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Card } from '@/components/ui/Card';
 import type { Amenity } from '@/types/api';
 import { colors, radius, spacing } from '@/theme/tokens';

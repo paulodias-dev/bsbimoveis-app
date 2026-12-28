@@ -14,9 +14,10 @@ function context(key) {
   const anchor = source.match(/unstable_settings\s*=\s*\{\s*anchor:\s*['"]([^'"]+)/)?.[1];
   return { default: () => null, unstable_settings: { anchor } };
 }
-context.keys = () => readdirSync(app, { recursive: true })
-  .filter((file) => file.endsWith('.tsx'))
-  .map((file) => './' + file.replaceAll('\\', '/'));
+context.keys = () =>
+  readdirSync(app, { recursive: true })
+    .filter((file) => file.endsWith('.tsx'))
+    .map((file) => './' + file.replaceAll('\\', '/'));
 
 test('a abertura segue as âncoras públicas até a vitrine', () => {
   let node = getRoutes(context, { platform: 'android', ignoreEntryPoints: true });
@@ -74,6 +75,9 @@ for (const platform of ['android', 'ios']) {
         state = current.state;
       }
       return names.slice(1);
+    }
+    for (const path of ['anuncios', 'favoritos', 'buscar', 'ver-no-mapa', 'conta']) {
+      assert.deepEqual(routeNames('/' + path), ['(public)', '(tabs)', path]);
     }
     assert.deepEqual(routeNames('/'), ['(public)', '(tabs)', 'index']);
     assert.deepEqual(routeNames('/imoveis/42'), ['(public)', 'imoveis/[id]']);
