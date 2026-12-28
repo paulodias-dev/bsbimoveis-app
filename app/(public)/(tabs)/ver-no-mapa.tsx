@@ -1,13 +1,15 @@
+import { ViewSwitch } from '@/features/discovery/ViewSwitch';
 import { propertyMapAvailable } from '@/components/maps/availability';
 import { StateView } from '@/components/ui/StateView';
 import { useEffect, useRef, useState } from 'react';
 import { Text } from '@/components/ui/Kit';
 import { ActivityIndicator, FlatList, Image, Pressable, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import MapView, { Marker, type Region } from '@/components/maps/NativeMap';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { Screen } from '@/components/ui/Screen';
-import { Actions, CompareLink } from '@/features/discovery/Actions';
+import { CompareLink } from '@/features/discovery/Actions';
 import { Chip, FilterButton } from '@/features/discovery/Filters';
 import { groups, point, uniqueProperties, type Filters } from '@/features/discovery/model';
 import { useListings, useSearch } from '@/features/discovery/queries';
@@ -23,28 +25,29 @@ function MapResults({ filters }: { filters: Filters }) {
   const [locating, setLocating] = useState(false);
   const [allowed, setAllowed] = useState(false);
   const [error, setError] = useState('');
+  const [ready, setReady] = useState(false);
+  const initialFit = useRef(false);
   const query = useListings('map', filters, bounds);
   const properties = uniqueProperties(query.data?.pages ?? []).filter((p) => point(p));
   const clusters = groups(properties, region);
   const total = query.data?.pages[0]?.meta.total;
-  const initialFit = useRef(false);
-  useEffect(() => {
-    if (!bounds) initialFit.current = false;
-    setSelected([]);
-  }, [bounds]);
-  const [ready, setReady] = useState(false);
   function fit() {
     const coords = properties.flatMap((p) => point(p) ?? []);
     if (!coords.length || !ref.current) return;
     const first = coords[0]!;
-    if (coords.every((c) => c.latitude === first.latitude && c.longitude === first.longitude)) {
+    if (coords.every((c) => c.latitude === first.latitude && c.longitude === first.longitude))
       ref.current.animateToRegion({ ...first, latitudeDelta: 0.07, longitudeDelta: 0.07 });
-    } else
+    else
       ref.current.fitToCoordinates(coords, {
-        edgePadding: { top: 60, bottom: 55, left: 45, right: 45 },
+        edgePadding: { top: 65, bottom: 180, left: 40, right: 40 },
         animated: true,
       });
   }
+  useEffect(() => {
+    if (bounds && ready) ref.current?.animateToRegion(bounds, 250);
+    if (!bounds) initialFit.current = false;
+    setSelected([]);
+  }, [bounds, ready]);
   useEffect(() => {
     if (ready && !bounds && !initialFit.current && properties.length) {
       initialFit.current = true;
@@ -62,12 +65,14 @@ function MapResults({ filters }: { filters: Filters }) {
     setError('');
   }
   async function locate() {
+    if (locating) return;
     setLocating(true);
+    setError('');
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       setAllowed(permission.granted);
       if (!permission.granted) {
-        setError('Localização desativada. Mova o mapa e busque na área desejada.');
+        setError('Localização desativada. Mova o mapa para pesquisar.');
         return;
       }
       const { coords } = await Location.getCurrentPositionAsync({
@@ -89,22 +94,40 @@ function MapResults({ filters }: { filters: Filters }) {
   }
   return (
     <Screen scroll={false} contentStyle={{ gap: 8, padding: 10 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <ViewSwitch mode="map" />
         <FilterButton />
-        <Chip label="Lista" onPress={() => router.navigate('/buscar')} />
-        <Chip
-          label={locating ? 'Localizando…' : 'Perto de mim'}
-          onPress={() => {
-            if (!locating) void locate();
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Perto de mim"
+          disabled={locating}
+          onPress={() => void locate()}
+          style={{
+            minWidth: 44,
+            minHeight: 44,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 14,
+            backgroundColor: colors.surfaceAlt,
           }}
-        />
+        >
+          {locating ? (
+            <ActivityIndicator color={colors.brand} />
+          ) : (
+            <Ionicons name="locate-outline" size={23} color={colors.brandDark} />
+          )}
+        </Pressable>
       </View>
+      {!!error && (
+        <Text accessibilityRole="alert" style={{ color: colors.danger }}>
+          {error}
+        </Text>
+      )}
       <CompareLink />
-      {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
       <View
         style={{
           flex: 1,
-          borderRadius: 18,
+          borderRadius: 20,
           overflow: 'hidden',
           backgroundColor: colors.surfaceAlt,
         }}
@@ -135,14 +158,14 @@ function MapResults({ filters }: { filters: Filters }) {
                     backgroundColor: selected.includes(first.id)
                       ? colors.brand
                       : colors.mapMarker,
-                    paddingHorizontal: 9,
-                    paddingVertical: 6,
-                    borderRadius: 16,
+                    paddingHorizontal: 10,
+                    paddingVertical: 7,
+                    borderRadius: 18,
                     borderWidth: 1,
                     borderColor: 'white',
                   }}
                 >
-                  <Text style={{ color: 'white', fontSize: 12, fontWeight: '800' }}>
+                  <Text style={{ color: 'white', fontSize: 12, fontWeight: '700' }}>
                     {items.length > 1 ? items.length + ' imóveis' : propertyPrice(first)}
                   </Text>
                 </View>
@@ -153,17 +176,76 @@ function MapResults({ filters }: { filters: Filters }) {
         <View style={{ position: 'absolute', top: 10, alignSelf: 'center' }}>
           <Chip label="Buscar nesta área" onPress={() => search(region)} />
         </View>
+        {!!selected.length && (
+          <View style={{ position: 'absolute', bottom: 10, left: 8, right: 8 }}>
+            <FlatList
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              data={properties.filter((p) => selected.includes(p.id))}
+              keyExtractor={(p) => String(p.id)}
+              contentContainerStyle={{ gap: 8 }}
+              renderItem={({ item: p }) => (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() =>
+                    router.push({ pathname: '/imoveis/[id]', params: { id: p.id } })
+                  }
+                  style={{
+                    width: 270,
+                    padding: 8,
+                    borderRadius: 16,
+                    backgroundColor: 'white',
+                    flexDirection: 'row',
+                    gap: 10,
+                    alignItems: 'center',
+                  }}
+                >
+                  {p.cover_photo?.url ? (
+                    <Image
+                      source={{ uri: p.cover_photo.url }}
+                      style={{ width: 64, height: 64, borderRadius: 10 }}
+                    />
+                  ) : (
+                    <View
+                      style={{
+                        width: 64,
+                        height: 64,
+                        borderRadius: 10,
+                        backgroundColor: colors.surfaceAlt,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons name="image-outline" size={22} color={colors.textMuted} />
+                    </View>
+                  )}
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={{ fontWeight: '700', fontSize: 17 }}>{propertyPrice(p)}</Text>
+                    <Text numberOfLines={1} style={{ fontWeight: '600' }}>
+                      {p.title}
+                    </Text>
+                    <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12 }}>
+                      {propertyLocation(p)}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                </Pressable>
+              )}
+            />
+          </View>
+        )}
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {query.isFetching && <ActivityIndicator color={colors.brand} />}
-        <Text style={{ flex: 1, color: colors.textMuted }}>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ flex: 1, color: colors.textMuted, fontSize: 13 }}
+        >
           {query.isError
             ? 'Falha ao carregar o mapa'
             : query.isLoading
               ? 'Buscando…'
-              : total === 0
-                ? 'Nenhum anúncio encontrado'
-                : properties.length + ' no mapa de ' + total + ' resultados'}
+              : properties.length + ' no mapa de ' + (total ?? '—') + ' resultados'}
         </Text>
         {query.isError ? (
           <Chip
@@ -180,7 +262,7 @@ function MapResults({ filters }: { filters: Filters }) {
             label="Todas as áreas"
             onPress={() => {
               initialFit.current = false;
-              setBounds(undefined);
+              setBounds();
               setSelected([]);
             }}
           />
@@ -188,47 +270,6 @@ function MapResults({ filters }: { filters: Filters }) {
           <Chip label="Enquadrar" onPress={fit} />
         ) : null}
       </View>
-      {!!selected.length && (
-        <FlatList
-          horizontal
-          style={{ flexGrow: 0 }}
-          key={selected.join('-')}
-          data={properties.filter((p) => selected.includes(p.id))}
-          keyExtractor={(p) => String(p.id)}
-          contentContainerStyle={{ gap: 8 }}
-          renderItem={({ item: p }) => (
-            <View
-              style={{
-                width: 264,
-                borderRadius: 14,
-                backgroundColor: 'white',
-                overflow: 'hidden',
-              }}
-            >
-              <Pressable
-                accessibilityRole="button"
-                style={{ flexDirection: 'row', gap: 10, padding: 8 }}
-                onPress={() => router.push({ pathname: '/imoveis/[id]', params: { id: p.id } })}
-              >
-                {p.cover_photo?.url && (
-                  <Image
-                    source={{ uri: p.cover_photo.url }}
-                    style={{ width: 65, height: 65, borderRadius: 10 }}
-                  />
-                )}
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Text style={{ fontWeight: '900' }}>{propertyPrice(p)}</Text>
-                  <Text numberOfLines={1}>{p.title}</Text>
-                  <Text numberOfLines={1} style={{ color: colors.textMuted }}>
-                    {propertyLocation(p)}
-                  </Text>
-                </View>
-              </Pressable>
-              <Actions property={p} />
-            </View>
-          )}
-        />
-      )}
     </Screen>
   );
 }

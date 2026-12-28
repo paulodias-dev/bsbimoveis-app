@@ -1,32 +1,46 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Text } from '@/components/ui/Kit';
+import { useState, type ReactNode, type ComponentProps } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Ionicons } from "@expo/vector-icons";
 import {
-  Alert,
   Modal,
   Pressable,
   ScrollView,
   View,
   KeyboardAvoidingView,
   Platform,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '@/components/ui/Button';
-import { TextField } from '@/components/ui/TextField';
-import { colors, typeScale } from '@/theme/tokens';
-import { apiClient } from '@/services/apiClient';
-import { getAmenities, getPropertyCategories } from '@/features/properties/propertyService';
-import { emptyFilters, purposes, sorts, validate, type Filters } from './model';
-import { useSearch } from './queries';
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Text } from "@/components/ui/Kit";
+import { Button } from "@/components/ui/Button";
+import { TextField } from "@/components/ui/TextField";
+import { colors } from "@/theme/tokens";
+import {
+  getAmenities,
+  getPropertyCategories,
+} from "@/features/properties/propertyService";
+import { emptyFilters, purposes, sorts, validate, type Filters } from "./model";
+import { useSearch } from "./queries";
 
+type Icon = ComponentProps<typeof Ionicons>["name"];
+export type FilterSection =
+  | "location"
+  | "purpose"
+  | "category"
+  | "price"
+  | "rooms"
+  | "area"
+  | "amenities"
+  | "photos";
 export function Chip({
   label,
   active = false,
   onPress,
+  icon,
 }: {
   label: string;
   active?: boolean;
   onPress: () => void;
+  icon?: Icon;
 }) {
   return (
     <Pressable
@@ -35,267 +49,531 @@ export function Chip({
       onPress={onPress}
       style={{
         minHeight: 44,
-        justifyContent: 'center',
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        justifyContent: "center",
         paddingHorizontal: 13,
         borderRadius: 14,
         borderWidth: 1,
         borderColor: active ? colors.brand : colors.border,
-        backgroundColor: active ? colors.brandSoft : 'white',
+        backgroundColor: active ? colors.brandSoft : "white",
       }}
     >
-      <Text style={{ fontWeight: '700', color: active ? colors.brandDark : colors.text }}>
+      {icon && (
+        <Ionicons
+          name={icon}
+          size={17}
+          color={active ? colors.brandDark : colors.textMuted}
+        />
+      )}
+      <Text
+        style={{
+          fontWeight: "600",
+          color: active ? colors.brandDark : colors.text,
+          fontSize: 14,
+        }}
+      >
         {label}
       </Text>
     </Pressable>
   );
 }
-const row = { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as const;
-const title = { fontWeight: '800', fontSize: 16, color: colors.text } as const;
-function Form({ close }: { close: () => void }) {
-  const { filters, apply, bounds, setBounds } = useSearch();
+const row = { flexDirection: "row", flexWrap: "wrap", gap: 8 } as const;
+const sections: { id: FilterSection; label: string; icon: Icon }[] = [
+  { id: "location", label: "Localização", icon: "location-outline" },
+  { id: "purpose", label: "Finalidade", icon: "swap-horizontal-outline" },
+  { id: "category", label: "Tipo de imóvel", icon: "business-outline" },
+  { id: "price", label: "Preço", icon: "pricetag-outline" },
+  { id: "rooms", label: "Quartos, banheiros e vagas", icon: "bed-outline" },
+  { id: "area", label: "Área útil", icon: "resize-outline" },
+  { id: "amenities", label: "Comodidades", icon: "sparkles-outline" },
+  { id: "photos", label: "Fotos", icon: "images-outline" },
+];
+function SheetFrame({
+  close,
+  title,
+  children,
+  footer,
+}: {
+  close: () => void;
+  title: string;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  return (
+    <Modal transparent animationType="slide" onRequestClose={close}>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: "#15233b66",
+          justifyContent: "flex-end",
+        }}
+      >
+        <Pressable
+          accessibilityLabel="Fechar painel"
+          style={{ flex: 1 }}
+          onPress={close}
+        />
+        <SafeAreaView
+          edges={["bottom", "left", "right"]}
+          style={{
+            height: "91%",
+            backgroundColor: "white",
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            overflow: "hidden",
+          }}
+        >
+          <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
+          >
+            <View style={{ alignItems: "center", paddingTop: 8 }}>
+              <View
+                style={{
+                  width: 36,
+                  height: 4,
+                  borderRadius: 4,
+                  backgroundColor: colors.border,
+                }}
+              />
+            </View>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                paddingHorizontal: 16,
+                paddingVertical: 8,
+                borderBottomWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
+              <Text
+                accessibilityRole="header"
+                style={{ fontSize: 20, fontWeight: "700" }}
+              >
+                {title}
+              </Text>
+              <Pressable
+                accessibilityLabel="Fechar"
+                onPress={close}
+                style={{ padding: 10 }}
+              >
+                <Ionicons name="close" size={22} color={colors.text} />
+              </Pressable>
+            </View>
+            {children}
+            {footer && (
+              <View
+                style={{
+                  padding: 12,
+                  borderTopWidth: 1,
+                  borderColor: colors.border,
+                }}
+              >
+                {footer}
+              </View>
+            )}
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </View>
+    </Modal>
+  );
+}
+function Form({
+  close,
+  initial,
+}: {
+  close: () => void;
+  initial?: FilterSection;
+}) {
+  const { filters, apply, bounds } = useSearch();
   const [draft, set] = useState(filters);
-  const change = (patch: Partial<Filters>) => set((old) => ({ ...old, ...patch }));
-  const categories = useQuery({ queryKey: ['categories'], queryFn: getPropertyCategories });
-  const amenities = useQuery({ queryKey: ['amenities'], queryFn: getAmenities });
-  const cities = useQuery({
-    queryKey: ['cities', draft.state],
-    enabled: draft.state.length === 2,
-    queryFn: ({ signal }) =>
-      apiClient.get<{ data: { cities: { name: string }[] } }>(
-        '/properties/locations/cities?state=' + draft.state,
-        { auth: false, signal },
-      ),
+  const [expanded, expand] = useState<FilterSection | undefined>(initial);
+  const [error, setError] = useState("");
+  const [resetArea, setResetArea] = useState(false);
+  const change = (patch: Partial<Filters>) => {
+    set((old) => ({ ...old, ...patch }));
+    setError("");
+  };
+  const categories = useQuery({
+    queryKey: ["categories"],
+    queryFn: getPropertyCategories,
+    staleTime: 300000,
+  });
+  const amenities = useQuery({
+    queryKey: ["amenities"],
+    queryFn: getAmenities,
+    enabled: expanded === "amenities",
+    staleTime: 300000,
   });
   function submit() {
-    const error = validate(draft);
-    if (error) return Alert.alert('Revise os filtros', error);
+    const issue = validate(draft);
+    if (issue) {
+      setError(issue);
+      return;
+    }
     const sameLocation =
       draft.state === filters.state &&
       draft.city.trim() === filters.city &&
       draft.neighborhood.trim() === filters.neighborhood;
-    apply({
-      ...draft,
-      q: draft.q.trim(),
-      city: draft.city.trim(),
-      neighborhood: draft.neighborhood.trim(),
-    });
-    if (sameLocation && draft !== emptyFilters) setBounds(bounds);
+    apply(
+      {
+        ...draft,
+        q: draft.q.trim(),
+        city: draft.city.trim(),
+        neighborhood: draft.neighborhood.trim(),
+      },
+      sameLocation && !resetArea ? bounds : undefined,
+    );
     close();
   }
-  return (
-    <SafeAreaView
-      edges={['bottom', 'left', 'right']}
-      style={{
-        height: '91%',
-        marginTop: 'auto',
-        backgroundColor: colors.white,
-        borderTopLeftRadius: 24,
-        borderTopRightRadius: 24,
-        overflow: 'hidden',
-      }}
-    >
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <View
-          style={{ ...row, padding: 14, justifyContent: 'space-between', alignItems: 'center' }}
-        >
-          <Text style={{ ...title, fontSize: typeScale.sheet }}>Filtros</Text>
-          <Chip label="Cancelar" onPress={close} />
+  function field(
+    key:
+      | "city"
+      | "state"
+      | "neighborhood"
+      | "min_price"
+      | "max_price"
+      | "min_area"
+      | "max_area",
+    label: string,
+    numeric = false,
+  ) {
+    return (
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <TextField
+          label={label}
+          value={draft[key]}
+          maxLength={key === "state" ? 2 : numeric ? 14 : 120}
+          keyboardType={numeric ? "decimal-pad" : "default"}
+          autoCapitalize={key === "state" ? "characters" : "words"}
+          onChangeText={(v) =>
+            change({
+              [key]:
+                key === "state"
+                  ? v.toUpperCase().replace(/[^A-Z]/g, "")
+                  : numeric
+                    ? v.replace(".", ",")
+                    : v,
+            })
+          }
+        />
+      </View>
+    );
+  }
+  function content(id: FilterSection) {
+    if (id === "location")
+      return (
+        <>
+          <View style={row}>
+            <View style={{ width: 76 }}>{field("state", "UF")}</View>
+            {field("city", "Cidade")}
+          </View>
+          {field("neighborhood", "Bairro")}
+        </>
+      );
+    if (id === "purpose")
+      return (
+        <View style={row}>
+          {(Object.keys(purposes) as (keyof typeof purposes)[]).map((k) => (
+            <Chip
+              key={k}
+              label={purposes[k]}
+              active={draft.purpose === k}
+              onPress={() => change({ purpose: draft.purpose === k ? "" : k })}
+            />
+          ))}
         </View>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ padding: 16, gap: 14 }}
-        >
-          <TextField
-            label="Palavra-chave"
-            placeholder="Ex. varanda gourmet"
-            maxLength={160}
-            value={draft.q}
-            onChangeText={(q) => change({ q })}
-          />
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ width: 74 }}>
-              <TextField
-                label="UF"
-                autoCapitalize="characters"
-                maxLength={2}
-                value={draft.state}
-                onChangeText={(v) => change({ state: v.toUpperCase().replace(/[^A-Z]/g, '') })}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <TextField
-                label="Cidade"
-                maxLength={120}
-                value={draft.city}
-                onChangeText={(city) => change({ city })}
-              />
-            </View>
-          </View>
-          {cities.data && (
-            <ScrollView
-              horizontal
-              contentContainerStyle={{ gap: 8 }}
-              keyboardShouldPersistTaps="handled"
-            >
-              {cities.data.data.cities
-                .filter((c) => c.name.toLowerCase().includes(draft.city.toLowerCase()))
-                .slice(0, 30)
-                .map(({ name }) => (
-                  <Chip
-                    key={name}
-                    label={name}
-                    active={name === draft.city}
-                    onPress={() => change({ city: name })}
-                  />
-                ))}
-            </ScrollView>
-          )}
-          <TextField
-            label="Bairro"
-            maxLength={120}
-            value={draft.neighborhood}
-            onChangeText={(neighborhood) => change({ neighborhood })}
-          />
-          <Text style={title}>Finalidade</Text>
-          <View style={row}>
-            {(Object.keys(purposes) as (keyof typeof purposes)[]).map((k) => (
-              <Chip
-                key={k}
-                label={purposes[k]}
-                active={draft.purpose === k}
-                onPress={() => change({ purpose: draft.purpose === k ? '' : k })}
-              />
-            ))}
-          </View>
-          <Text style={title}>Tipo de imóvel</Text>
-          <View style={row}>
-            {categories.data?.data.map((c) => (
-              <Chip
-                key={c.id}
-                label={c.name}
-                active={draft.category_id === String(c.id)}
-                onPress={() =>
-                  change({
-                    category_id: draft.category_id === String(c.id) ? '' : String(c.id),
-                  })
-                }
-              />
-            ))}
-          </View>
+      );
+    if (id === "category")
+      return (
+        <View style={row}>
+          {categories.data?.data.map((c) => (
+            <Chip
+              key={c.id}
+              icon={
+                c.slug.includes("casa")
+                  ? "home-outline"
+                  : c.slug.includes("terreno")
+                    ? "map-outline"
+                    : "business-outline"
+              }
+              label={c.name}
+              active={draft.category_id === String(c.id)}
+              onPress={() =>
+                change({
+                  category_id:
+                    draft.category_id === String(c.id) ? "" : String(c.id),
+                })
+              }
+            />
+          ))}
+          {categories.isLoading && <Text>Carregando tipos…</Text>}
           {categories.isError && (
-            <Chip label="Recarregar categorias" onPress={() => void categories.refetch()} />
+            <Chip
+              label="Tentar novamente"
+              onPress={() => void categories.refetch()}
+            />
           )}
-          {(['price', 'area'] as const).map((k) => (
-            <View key={k} style={{ gap: 8 }}>
-              <Text style={title}>{k === 'price' ? 'Preço (R$)' : 'Área útil (m²)'}</Text>
+        </View>
+      );
+    if (id === "price" || id === "area")
+      return (
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          {field(
+            id === "price" ? "min_price" : "min_area",
+            id === "price" ? "Mínimo (R$)" : "Mínimo (m²)",
+            true,
+          )}
+          {field(
+            id === "price" ? "max_price" : "max_area",
+            id === "price" ? "Máximo (R$)" : "Máximo (m²)",
+            true,
+          )}
+        </View>
+      );
+    if (id === "rooms")
+      return (
+        <>
+          {(
+            ["bedrooms_min", "bathrooms_min", "parking_spaces_min"] as const
+          ).map((k, i) => (
+            <View key={k} style={{ gap: 6 }}>
+              <Text style={{ fontWeight: "600" }}>
+                {["Quartos", "Banheiros", "Vagas"][i]}
+              </Text>
               <View style={row}>
-                {(['min', 'max'] as const).map((side) => {
-                  const key = `${side}_${k}` as const;
-                  return (
-                    <View key={key} style={{ flex: 1 }}>
-                      <TextField
-                        label={side === 'min' ? 'Mínimo' : 'Máximo'}
-                        keyboardType="decimal-pad"
-                        maxLength={14}
-                        value={draft[key]}
-                        onChangeText={(v) => change({ [key]: v.replace('.', ',').trim() })}
-                      />
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-          ))}
-          {(['bedrooms_min', 'bathrooms_min', 'parking_spaces_min'] as const).map((k, i) => (
-            <View key={k} style={{ gap: 8 }}>
-              <Text style={title}>{['Quartos', 'Banheiros', 'Vagas'][i]}</Text>
-              <View style={row}>
-                {['1', '2', '3', '4', '5'].map((v) => (
+                {["1", "2", "3", "4", "5"].map((n) => (
                   <Chip
-                    key={v}
-                    label={v + '+'}
-                    active={draft[k] === v}
-                    onPress={() => change({ [k]: draft[k] === v ? '' : v })}
+                    key={n}
+                    label={n + "+"}
+                    active={draft[k] === n}
+                    onPress={() => change({ [k]: draft[k] === n ? "" : n })}
                   />
                 ))}
               </View>
             </View>
           ))}
+        </>
+      );
+    if (id === "photos")
+      return (
+        <Chip
+          label="Somente com fotos"
+          active={draft.has_photos}
+          onPress={() => change({ has_photos: !draft.has_photos })}
+        />
+      );
+    return (
+      <View style={row}>
+        {amenities.data?.data.map((a) => (
           <Chip
-            label="Somente com fotos"
-            active={draft.has_photos}
-            onPress={() => change({ has_photos: !draft.has_photos })}
+            key={a.id}
+            label={a.name}
+            active={draft.amenity_ids.includes(a.id)}
+            onPress={() =>
+              change({
+                amenity_ids: draft.amenity_ids.includes(a.id)
+                  ? draft.amenity_ids.filter((n) => n !== a.id)
+                  : [...draft.amenity_ids, a.id],
+              })
+            }
           />
-          <Text style={title}>Comodidades</Text>
-          <View style={row}>
-            {amenities.data?.data.map((a) => {
-              const active = draft.amenity_ids.includes(a.id);
-              return (
-                <Chip
-                  key={a.id}
-                  label={a.name}
-                  active={active}
-                  onPress={() =>
-                    change({
-                      amenity_ids: active
-                        ? draft.amenity_ids.filter((id) => id !== a.id)
-                        : [...draft.amenity_ids, a.id],
-                    })
-                  }
-                />
-              );
-            })}
-          </View>
-          {amenities.isError && (
-            <Chip label="Recarregar comodidades" onPress={() => void amenities.refetch()} />
-          )}
-          <Text style={title}>Ordenar por</Text>
-          <View style={row}>
-            {(Object.keys(sorts) as (keyof typeof sorts)[]).map((sort) => (
-              <Chip
-                key={sort}
-                label={sorts[sort]}
-                active={draft.sort === sort}
-                onPress={() => change({ sort })}
-              />
-            ))}
-          </View>
-        </ScrollView>
-        <View style={{ ...row, padding: 12 }}>
-          <Button label="Limpar" variant="secondary" onPress={() => set(emptyFilters)} />
-          <Button label="Aplicar filtros" style={{ flex: 1 }} onPress={submit} />
+        ))}
+        {amenities.isLoading && <Text>Carregando comodidades…</Text>}
+        {amenities.isError && (
+          <Chip
+            label="Tentar novamente"
+            onPress={() => void amenities.refetch()}
+          />
+        )}
+      </View>
+    );
+  }
+  return (
+    <SheetFrame
+      title="Filtros"
+      close={close}
+      footer={
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <Button
+            label="Limpar"
+            variant="secondary"
+            onPress={() => {
+              set({ ...emptyFilters, sort: draft.sort });
+              setResetArea(true);
+              setError("");
+            }}
+          />
+          <Button label="Ver imóveis" style={{ flex: 1 }} onPress={submit} />
         </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      }
+    >
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }}
+      >
+        {(initial
+          ? [
+              ...sections.filter((s) => s.id === initial),
+              ...sections.filter((s) => s.id !== initial),
+            ]
+          : sections
+        ).map((s) => (
+          <View
+            key={s.id}
+            style={{ borderBottomWidth: 1, borderColor: colors.border }}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: expanded === s.id }}
+              onPress={() => expand(expanded === s.id ? undefined : s.id)}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 12,
+                minHeight: 54,
+              }}
+            >
+              <Ionicons name={s.icon} size={20} color={colors.brandDark} />
+              <Text style={{ flex: 1, fontSize: 16, fontWeight: "600" }}>
+                {s.label}
+              </Text>
+              <Ionicons
+                name={expanded === s.id ? "chevron-up" : "chevron-down"}
+                size={19}
+                color={colors.textMuted}
+              />
+            </Pressable>
+            {expanded === s.id && (
+              <View style={{ gap: 12, paddingBottom: 16 }}>
+                {content(s.id)}
+              </View>
+            )}
+          </View>
+        ))}
+        {!!error && (
+          <Text
+            accessibilityRole="alert"
+            style={{ color: colors.danger, paddingVertical: 10 }}
+          >
+            {error}
+          </Text>
+        )}
+      </ScrollView>
+    </SheetFrame>
   );
 }
-export function FilterButton() {
+export function FilterButton({
+  section,
+  label,
+}: {
+  section?: FilterSection;
+  label?: string;
+}) {
   const [open, setOpen] = useState(false);
   const filters = useSearch((s) => s.filters);
-  const count = Object.entries(filters).filter(([k, v]) =>
-    Array.isArray(v) ? v.length > 0 : v !== emptyFilters[k as keyof Filters],
+  const count = Object.entries(filters).filter(
+    ([k, v]) =>
+      k !== "sort" &&
+      (Array.isArray(v)
+        ? v.length > 0
+        : v !== emptyFilters[k as keyof Filters]),
   ).length;
+  const selected =
+    section === "category"
+      ? !!filters.category_id
+      : section === "price"
+        ? !!(filters.min_price || filters.max_price)
+        : section === "rooms"
+          ? !!(
+              filters.bedrooms_min ||
+              filters.bathrooms_min ||
+              filters.parking_spaces_min
+            )
+          : false;
+  const icon: Icon =
+    sections.find((s) => s.id === section)?.icon ?? "options-outline";
   return (
     <>
       <Chip
-        label={count ? 'Filtros (' + count + ')' : 'Filtros'}
-        active={!!count}
+        icon={icon}
+        label={label || (count ? "Filtros (" + count + ")" : "Filtros")}
+        active={section ? selected : !!count}
         onPress={() => setOpen(true)}
       />
+      {open && <Form close={() => setOpen(false)} initial={section} />}
+    </>
+  );
+}
+export function SortButton() {
+  const [open, setOpen] = useState(false);
+  const { filters, apply, bounds } = useSearch();
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Ordenar resultados"
+        onPress={() => setOpen(true)}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 5,
+          minHeight: 44,
+          paddingHorizontal: 10,
+        }}
+      >
+        <Ionicons
+          name="swap-vertical-outline"
+          size={19}
+          color={colors.brandDark}
+        />
+        <Text style={{ fontWeight: "600", color: colors.brandDark }}>
+          Ordenar
+        </Text>
+      </Pressable>
       {open && (
-        <Modal transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-          <View style={{ flex: 1, backgroundColor: '#15233b66' }}>
-            <Pressable
-              accessibilityLabel="Cancelar filtros"
-              onPress={() => setOpen(false)}
-              style={{ flex: 1 }}
-            />
-            <Form close={() => setOpen(false)} />
-          </View>
-        </Modal>
+        <SheetFrame title="Ordenar resultados" close={() => setOpen(false)}>
+          <ScrollView contentContainerStyle={{ padding: 16 }}>
+            {(Object.keys(sorts) as (keyof typeof sorts)[]).map((sort) => (
+              <Pressable
+                key={sort}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: filters.sort === sort }}
+                onPress={() => {
+                  apply({ ...filters, sort }, bounds);
+                  setOpen(false);
+                }}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  minHeight: 52,
+                  borderBottomWidth: 1,
+                  borderColor: colors.border,
+                }}
+              >
+                <Text
+                  style={{
+                    flex: 1,
+                    fontWeight: filters.sort === sort ? "700" : "400",
+                  }}
+                >
+                  {sorts[sort]}
+                </Text>
+                {filters.sort === sort && (
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={22}
+                    color={colors.brand}
+                  />
+                )}
+              </Pressable>
+            ))}
+          </ScrollView>
+        </SheetFrame>
       )}
     </>
   );

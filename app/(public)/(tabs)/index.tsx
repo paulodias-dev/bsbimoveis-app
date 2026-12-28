@@ -1,10 +1,11 @@
+import { SearchSheet } from '@/features/discovery/SearchSheet';
 import * as Location from 'expo-location';
 import { useIsFocused } from 'expo-router/react-navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState, useRef } from 'react';
-import { View, TextInput, Pressable, RefreshControl, ScrollView, FlatList } from 'react-native';
+import { View, Pressable, RefreshControl, ScrollView, FlatList } from 'react-native';
 import { Brand, Row, Skeleton, Text } from '@/components/ui/Kit';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
@@ -45,8 +46,8 @@ function Highlight({ item }: { item: Property }) {
   );
 }
 export default function Explore() {
-  const [q, setQ] = useState(''),
-    [purpose, setPurpose] = useState<Filters['purpose']>('sale');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [purpose, setPurpose] = useState<Filters['purpose']>('sale');
   const [width, measure] = useState(0);
   const { apply, filters, bounds, setBounds } = useSearch();
   const [locating, busy] = useState(false);
@@ -87,7 +88,7 @@ export default function Explore() {
       ),
   });
   function open(category_id = '', map = false) {
-    apply({ ...emptyFilters, purpose, q: q.trim(), category_id });
+    apply({ ...emptyFilters, purpose, category_id });
     router.navigate(map ? '/ver-no-mapa' : '/buscar');
   }
   const highlights = (featured.data?.data ?? []).filter((p) => p.purpose === purpose);
@@ -124,43 +125,35 @@ export default function Explore() {
           </Text>
         </Pressable>
       </View>
-      <View
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Abrir pesquisa"
+        onPress={() => setSearchOpen(true)}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          backgroundColor: colors.surfaceAlt,
-          borderRadius: 14,
-          paddingLeft: 14,
           gap: 10,
+          backgroundColor: colors.surfaceAlt,
+          borderRadius: 16,
+          paddingHorizontal: 14,
+          minHeight: 52,
         }}
       >
-        <Ionicons name="search" size={21} color={colors.text} />
-        <TextInput
-          accessibilityLabel="Cidade, bairro ou região"
-          placeholder="Cidade, bairro ou região"
-          placeholderTextColor={colors.textMuted}
-          maxLength={160}
-          value={q}
-          onChangeText={setQ}
-          returnKeyType="search"
-          onSubmitEditing={() => open()}
-          style={{
-            flex: 1,
-            fontFamily: 'Inter_400Regular',
-            fontSize: 15,
-            color: colors.text,
-            minHeight: 52,
-          }}
-        />
-        <Pressable
-          accessibilityLabel="Buscar imóveis"
-          accessibilityRole="button"
-          style={{ padding: 13 }}
-          onPress={() => open()}
-        >
-          <Ionicons name="arrow-forward" size={22} color={colors.brand} />
-        </Pressable>
-      </View>
+        <Ionicons name="search-outline" size={22} color={colors.brandDark} />
+        <Text style={{ flex: 1, fontSize: 15, color: colors.textMuted }}>
+          Cidade, bairro ou palavra-chave
+        </Text>
+        <Ionicons name="chevron-down" size={17} color={colors.textMuted} />
+      </Pressable>
+      <SearchSheet
+        visible={searchOpen}
+        close={() => setSearchOpen(false)}
+        filters={{ ...emptyFilters, purpose }}
+        run={(next, area) => {
+          apply(next, area);
+          router.navigate('/buscar');
+        }}
+      />
       <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: colors.border }}>
         {(Object.keys(purposes) as (keyof typeof purposes)[]).map((k) => (
           <Pressable
