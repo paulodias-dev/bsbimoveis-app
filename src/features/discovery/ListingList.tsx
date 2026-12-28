@@ -1,9 +1,12 @@
+import { PropertyGridCard } from '@/components/properties/PropertyGridCard';
+import { useResultView } from './viewPreference';
+import { gridLayout } from './viewLayout';
 import { ViewSwitch } from './ViewSwitch';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { FlatList, Pressable, ScrollView, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text, Skeleton } from '@/components/ui/Kit';
 import { PropertyCard } from '@/components/properties/PropertyCard';
 import { Button } from '@/components/ui/Button';
@@ -25,6 +28,11 @@ export function ListingList({ favorites = false }: { favorites?: boolean }) {
   const { isAuthenticated, isBootstrapping } = useAuth();
   const { filters, apply, bounds } = useSearch();
   const [searchOpen, setSearchOpen] = useState(false);
+  const mode = useResultView((s) => s.mode);
+  const { width } = useWindowDimensions();
+  const layout = gridLayout(width);
+  const grid = !favorites && mode === 'grid';
+  const columns = grid ? layout.columns : 1;
   const categories = useQuery({
     queryKey: ['categories'],
     queryFn: getPropertyCategories,
@@ -62,7 +70,10 @@ export function ListingList({ favorites = false }: { favorites?: boolean }) {
             description="Entre para acessar os imóveis salvos."
             actionLabel="Entrar na conta"
             onAction={() =>
-              router.push({ pathname: '/entrar', params: { returnTo: '/favoritos' } })
+              router.push({
+                pathname: '/entrar',
+                params: { returnTo: '/favoritos' },
+              })
             }
           />
         )}
@@ -74,7 +85,9 @@ export function ListingList({ favorites = false }: { favorites?: boolean }) {
   return (
     <Screen scroll={false} contentStyle={{ paddingBottom: 0, paddingHorizontal: 12, gap: 0 }}>
       <FlatList
-        key={JSON.stringify(favorites ? null : [filters, bounds])}
+        key={JSON.stringify(favorites ? ['favorites'] : [filters, bounds, grid, columns])}
+        numColumns={columns}
+        columnWrapperStyle={columns > 1 ? { gap: layout.gap, alignItems: 'stretch' } : undefined}
         data={rows}
         keyExtractor={(p) => String(p.id)}
         initialNumToRender={4}
@@ -137,7 +150,13 @@ export function ListingList({ favorites = false }: { favorites?: boolean }) {
                       accessibilityRole="button"
                       accessibilityState={{ selected: filters.purpose === k }}
                       onPress={() =>
-                        run({ ...filters, purpose: filters.purpose === k ? '' : k }, bounds)
+                        run(
+                          {
+                            ...filters,
+                            purpose: filters.purpose === k ? '' : k,
+                          },
+                          bounds,
+                        )
                       }
                       style={{
                         flex: 1,
@@ -219,7 +238,11 @@ export function ListingList({ favorites = false }: { favorites?: boolean }) {
                         style={{ alignSelf: 'flex-start', paddingVertical: 4 }}
                       >
                         <Text
-                          style={{ fontSize: 13, color: colors.brandDark, fontWeight: '600' }}
+                          style={{
+                            fontSize: 13,
+                            color: colors.brandDark,
+                            fontWeight: '600',
+                          }}
                         >
                           Limpar todos os filtros
                         </Text>
@@ -242,9 +265,7 @@ export function ListingList({ favorites = false }: { favorites?: boolean }) {
                     style={{ flex: 1, fontSize: 16, fontWeight: '700' }}
                   >
                     {total != null
-                      ? total.toLocaleString('pt-BR') +
-                        ' ' +
-                        (total === 1 ? 'imóvel' : 'imóveis')
+                      ? total.toLocaleString('pt-BR') + ' ' + (total === 1 ? 'imóvel' : 'imóveis')
                       : query.isLoading
                         ? 'Buscando…'
                         : 'Resultados'}
@@ -273,13 +294,28 @@ export function ListingList({ favorites = false }: { favorites?: boolean }) {
           </View>
         }
         renderItem={({ item }) => (
-          <View style={{ gap: 8 }}>
-            <PropertyCard
-              property={item}
-              onPress={() =>
-                router.push({ pathname: '/imoveis/[id]', params: { id: item.id } })
-              }
-            />
+          <View style={grid ? { width: layout.cardWidth, alignSelf: 'stretch' } : { gap: 8 }}>
+            {grid ? (
+              <PropertyGridCard
+                property={item}
+                onPress={() =>
+                  router.push({
+                    pathname: '/imoveis/[id]',
+                    params: { id: item.id },
+                  })
+                }
+              />
+            ) : (
+              <PropertyCard
+                property={item}
+                onPress={() =>
+                  router.push({
+                    pathname: '/imoveis/[id]',
+                    params: { id: item.id },
+                  })
+                }
+              />
+            )}
             {favorites && (
               <Contact alertOnly advertiser={item.user_id} id={item.id} title={item.title} />
             )}

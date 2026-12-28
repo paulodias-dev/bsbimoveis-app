@@ -1,6 +1,6 @@
 # BSB Imóveis App
 
-Aplicativo mobile multiplataforma do Portal BSB Imóveis, construído com React Native, Expo SDK 57 e Expo Router.
+Aplicativo mobile multiplataforma do Portal BSB Imóveis, construído com React Native, Expo SDK 58 e Expo Router.
 
 ## Validação e distribuição
 
@@ -133,7 +133,7 @@ npx eas-cli@latest login
 npx eas-cli@latest build --profile development --platform android
 ```
 
-O EAS Build usa a imagem oficial do Expo SDK 57 com JDK 17, independentemente do JDK padrão instalado localmente.
+O EAS Build usa a imagem oficial do Expo SDK 58 com JDK 17, independentemente do JDK padrão instalado localmente.
 
 ## Configuração obrigatória
 
@@ -162,3 +162,28 @@ src/stores/           estado local/global
 src/theme/            tokens visuais
 src/types/            contratos da API
 ```
+
+## Expo Go no Android
+
+O projeto usa Expo SDK 58. A versão do Expo Go instalada no Android precisa
+ser compatível com esse SDK. A numeração exibida na loja pode ser diferente
+da numeração do SDK. Consulte https://expo.dev/go e selecione SDK 58 e Android.
+
+Para abrir explicitamente no Expo Go, com limpeza do cache do Metro
+
+```bash
+npm run android:diagnose
+npm run start:android:go
+```
+
+O comando abre o Android conectado via ADB. Para usar o QR code em um
+telefone na mesma rede, execute `npm run start:go -- --clear`. Se a rede
+bloquear a conexão, tente `npm run start:go -- --tunnel` e siga a instalação
+do suporte a túnel solicitada pelo Expo CLI.
+
+Para testar módulos nativos, incluindo o login Google, instale um
+Development Build e execute `npm run start:android:dev`. Para obter um
+diagnóstico de fechamento inesperado, reproduza o problema com
+`adb logcat` e consulte também a saída do Metro. O script de diagnóstico
+mostra a versão do pacote instalado no dispositivo quando disponível,
+sem inferir o SDK do Expo Go a partir do número da versão do aplicativo.
