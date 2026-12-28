@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View, Image, Pressable } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Text } from '@/components/ui/Kit';
 import { Actions } from '@/features/discovery/Actions';
 import { colors, typeScale } from '@/theme/tokens';
@@ -21,83 +22,158 @@ export function PropertyCard({
   const [failed, setFailed] = useState<string>();
   const area = p.area_useful ?? p.area_total;
   const specs = [
-    area && area + ' m²',
-    p.bedrooms && p.bedrooms + (p.bedrooms === 1 ? ' quarto' : ' quartos'),
-    p.parking_spaces && p.parking_spaces + (p.parking_spaces === 1 ? ' vaga' : ' vagas'),
-    !compact && p.bathrooms && p.bathrooms + (p.bathrooms === 1 ? ' banheiro' : ' banheiros'),
-  ]
-    .filter(Boolean)
-    .join('   ·   ');
+    { icon: 'resize-outline' as const, value: area ? area + ' m²' : '' },
+    {
+      icon: 'bed-outline' as const,
+      value: p.bedrooms != null ? p.bedrooms + (p.bedrooms === 1 ? ' quarto' : ' quartos') : '',
+    },
+    {
+      icon: 'car-outline' as const,
+      value:
+        p.parking_spaces != null
+          ? p.parking_spaces + (p.parking_spaces === 1 ? ' vaga' : ' vagas')
+          : '',
+    },
+    ...(!compact
+      ? [
+          {
+            icon: 'water-outline' as const,
+            value:
+              p.bathrooms != null
+                ? p.bathrooms + (p.bathrooms === 1 ? ' banheiro' : ' banheiros')
+                : '',
+          },
+        ]
+      : []),
+  ].filter((s) => s.value);
   return (
-    <View>
+    <View
+      style={{
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: colors.border,
+        backgroundColor: 'white',
+        overflow: 'hidden',
+      }}
+    >
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={p.title + ' · ' + propertyPrice(p)}
         onPress={onPress}
-        style={({ pressed }) => ({ gap: 6, opacity: pressed ? 0.82 : 1 })}
+        style={({ pressed }) => ({ opacity: pressed ? 0.82 : 1 })}
       >
         <View
           style={{
             width: '100%',
-            aspectRatio: 1.52,
+            aspectRatio: 1.65,
             maxHeight: 370,
-            borderRadius: 17,
             backgroundColor: colors.surfaceAlt,
-            overflow: 'hidden',
             alignItems: 'center',
             justifyContent: 'center',
-            marginBottom: 6,
           }}
         >
           {url && url !== failed ? (
             <Image
               source={{ uri: url }}
               resizeMode="cover"
-              style={{ width: '100%', height: '100%' }}
               onError={() => setFailed(url)}
+              style={{ width: '100%', height: '100%' }}
             />
           ) : (
-            <Text>Foto indisponível</Text>
+            <View style={{ alignItems: 'center', gap: 5 }}>
+              <Ionicons name="image-outline" size={26} color={colors.textMuted} />
+              <Text style={{ color: colors.textMuted, fontSize: 12 }}>Foto indisponível</Text>
+            </View>
           )}
-          {!compact && (
-            <Text
-              style={{
-                position: 'absolute',
-                bottom: 12,
-                left: 12,
-                backgroundColor: '#15233bda',
-                color: 'white',
-                paddingHorizontal: 10,
-                paddingVertical: 6,
-                fontSize: 12,
-                fontWeight: '600',
-                borderRadius: 9,
-              }}
-            >
+          <View
+            style={{
+              position: 'absolute',
+              left: 10,
+              top: 10,
+              backgroundColor: '#15233bdf',
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: 20,
+            }}
+          >
+            <Text style={{ color: 'white', fontSize: 12, fontWeight: '600' }}>
               {p.is_featured ? 'Destaque · ' : ''}
               {purposeLabel(p.purpose)}
             </Text>
+          </View>
+          {!!url && url !== failed && p.photos_count > 1 && (
+            <View
+              style={{
+                position: 'absolute',
+                right: 10,
+                bottom: 10,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                backgroundColor: '#15233bdf',
+                borderRadius: 20,
+                paddingHorizontal: 8,
+                paddingVertical: 4,
+              }}
+            >
+              <Ionicons name="images-outline" size={14} color="white" />
+              <Text style={{ fontSize: 12, color: 'white' }}>{p.photos_count}</Text>
+            </View>
           )}
         </View>
-        <Text style={{ fontSize: typeScale.metric, letterSpacing: -0.3, fontWeight: '700' }}>
-          {propertyPrice(p)}
-        </Text>
-        <Text numberOfLines={1} style={{ fontWeight: '700', fontSize: 16 }}>
-          {propertyLocation(p) || p.title}
-        </Text>
-        {!compact && (
-          <Text numberOfLines={1} style={{ color: colors.textMuted }}>
+        <View style={{ padding: 14, gap: 6 }}>
+          <Text style={{ fontSize: typeScale.price, fontWeight: '700', color: colors.text }}>
+            {propertyPrice(p)}
+          </Text>
+          <Text numberOfLines={2} style={{ fontSize: 16, fontWeight: '600' }}>
             {p.title}
           </Text>
-        )}
-        {!!specs && <Text style={{ fontSize: 14, color: colors.textMuted }}>{specs}</Text>}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Ionicons name="location-outline" size={16} color={colors.textMuted} />
+            <Text numberOfLines={1} style={{ flex: 1, color: colors.textMuted, fontSize: 14 }}>
+              {propertyLocation(p)}
+            </Text>
+          </View>
+          {!!specs.length && (
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: 12,
+                borderTopWidth: 1,
+                borderColor: colors.border,
+                marginTop: 4,
+                paddingTop: 10,
+              }}
+            >
+              {specs.map((s) => (
+                <View
+                  key={s.icon}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                >
+                  <Ionicons name={s.icon} size={16} color={colors.textMuted} />
+                  <Text style={{ fontSize: 13, color: colors.textMuted }}>{s.value}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
       </Pressable>
       {discovery && (
-        <View style={{ position: 'absolute', top: 12, right: 12 }}>
+        <View
+          style={{
+            position: 'absolute',
+            top: 8,
+            right: 8,
+            borderRadius: 22,
+            overflow: 'hidden',
+          }}
+        >
           <Actions only="heart" property={p} />
         </View>
       )}
       {discovery && !compact && (
-        <View style={{ alignItems: 'flex-start' }}>
+        <View style={{ alignItems: 'flex-start', paddingHorizontal: 14, paddingBottom: 6 }}>
           <Actions only="compare" property={p} />
         </View>
       )}

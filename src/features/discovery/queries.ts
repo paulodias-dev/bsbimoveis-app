@@ -9,12 +9,12 @@ interface SearchState {
   filters: Filters;
   bounds?: Viewport;
   setBounds: (bounds?: Viewport) => void;
-  apply: (filters: Filters) => void;
+  apply: (filters: Filters, bounds?: Viewport) => void;
 }
 export const useSearch = create<SearchState>((set) => ({
   filters: emptyFilters,
   setBounds: (bounds) => set({ bounds }),
-  apply: (filters) => set({ filters, bounds: undefined }),
+  apply: (filters, bounds) => set({ filters, bounds }),
 }));
 export function useScope() {
   const { user, isAuthenticated } = useAuth();
