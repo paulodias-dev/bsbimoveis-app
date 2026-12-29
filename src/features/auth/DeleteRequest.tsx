@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Text } from '@/components/ui/Kit';
-import {} from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { PasswordField } from '@/components/ui/PasswordField';
 import { TextField } from '@/components/ui/TextField';
 import { apiClient } from '@/services/apiClient';
+import { env } from '@/config/env';
 import { deletionPayload } from './account';
 import { colors } from '@/theme/tokens';
 
@@ -47,10 +48,25 @@ export function DeleteRequest() {
       setBusy(false);
     }
   }
+
+  function openPublicDeletionPage() {
+    void Linking.openURL(env.accountDeletionUrl).catch(() =>
+      Alert.alert('Não foi possível abrir a página de exclusão.'),
+    );
+  }
+
   return (
     <Card style={{ gap: 12 }}>
       <Text style={{ fontSize: 17, fontWeight: '800' }}>Exclusão da conta</Text>
       <Text>O pedido será analisado pela equipe. A conta permanece ativa até a decisão.</Text>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel="Abrir página pública de exclusão de conta"
+        onPress={openPublicDeletionPage}
+        style={styles.publicLink}
+      >
+        <Text style={styles.publicLinkText}>Solicitar pela página pública</Text>
+      </Pressable>
       {step === 'closed' ? (
         <Button
           label="Solicitar exclusão"
@@ -108,3 +124,8 @@ export function DeleteRequest() {
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  publicLink: { minHeight: 36, justifyContent: 'center' },
+  publicLinkText: { color: colors.brandDark, fontSize: 13, fontWeight: '800' },
+});

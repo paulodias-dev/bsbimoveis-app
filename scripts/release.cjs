@@ -6,7 +6,7 @@ function releaseIssues(env, platform = 'all') {
   if (!targets.length) issues.push('Plataforma desconhecida');
   const get = (k) => (env['EXPO_PUBLIC_' + k] || '').trim();
   const invalid = (k) => issues.push('Confira EXPO_PUBLIC_' + k);
-  for (const k of ['API_BASE_URL', 'FRONTEND_URL', 'PRIVACY_URL']) {
+  for (const k of ['API_BASE_URL', 'FRONTEND_URL', 'PRIVACY_URL', 'ACCOUNT_DELETION_URL']) {
     try {
       const url = new URL(get(k));
       if (

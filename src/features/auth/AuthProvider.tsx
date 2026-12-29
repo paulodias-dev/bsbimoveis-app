@@ -14,7 +14,11 @@ import {
 import { apiClient, configureApiClient } from '@/services/apiClient';
 import { signOutGoogle } from '@/features/auth/googleSignIn';
 import { usePainelStore } from '@/stores/usePainelStore';
-import { readSecureSession, writeSecureSession } from '@/services/authStorage';
+import {
+  clearLocalAccountData,
+  readSecureSession,
+  writeSecureSession,
+} from '@/services/authStorage';
 import type { AuthResponse, AuthUser, MessageResponse, ResourceResponse } from '@/types/api';
 
 interface StoredSession {
@@ -95,12 +99,19 @@ export function AuthProvider({ children }: PropsWithChildren) {
     [reset],
   );
 
-  const clearSession = useCallback(async () => {
+  const clearSession = useCallback(async (ownerId?: number | null) => {
+    const stored = await readSecureSession<StoredSession>();
+    const localOwnerId = ownerId ?? stored?.user?.id ?? null;
     reset();
     setIsBootstrapping(false);
-    await writeSecureSession(null).catch(() =>
-      setWarning('Falha ao apagar a sessão salva. Tente sair novamente.'),
-    );
+    await Promise.all([
+      writeSecureSession(null).catch(() =>
+        setWarning('Falha ao apagar a sessão salva. Tente sair novamente.'),
+      ),
+      clearLocalAccountData(localOwnerId).catch(() =>
+        setWarning('Falha ao apagar os dados locais da conta. Tente sair novamente.'),
+      ),
+    ]);
   }, [reset]);
 
   const refreshAccessToken = useCallback(async () => {
@@ -248,8 +259,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const remote = tokenRef.current
       ? apiClient.post('/auth/logout', undefined, { skipAuthRefresh: true, timeoutMs: 6000 })
       : Promise.resolve();
-    await Promise.allSettled([remote, clearSession(), signOutGoogle()]);
-  }, [clearSession]);
+    await Promise.allSettled([remote, clearSession(user?.id), signOutGoogle()]);
+  }, [clearSession, user?.id]);
 
   const refreshProfile = useCallback(async () => {
     const version = generation.current;

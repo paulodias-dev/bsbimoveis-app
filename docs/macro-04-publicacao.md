@@ -16,6 +16,7 @@ Use Node 22.15+ ou 24 e instale as dependências com `npm ci`. Consulte `.env.ex
 |---|---|
 | EXPO_PUBLIC_API_BASE_URL, EXPO_PUBLIC_FRONTEND_URL | URLs HTTPS do mesmo ambiente. A URL da API inclui /api. |
 | EXPO_PUBLIC_PRIVACY_URL | Endereço HTTPS da política publicada pela BSB Imóveis. Conferir o conteúdo no aparelho. |
+| EXPO_PUBLIC_ACCOUNT_DELETION_URL | Endereço HTTPS da página pública de solicitação de exclusão de conta. Conferir o formulário em navegador anônimo. |
 | EXPO_PUBLIC_EAS_PROJECT_ID | UUID do projeto Expo vinculado a bsbimoveis-app. |
 | EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_API_KEY | Restringir ao pacote br.com.bsbimoveis.app e à assinatura de cada distribuição. No iOS o mapa usa o provedor padrão. |
 | EXPO_PUBLIC_GOOGLE_AUTH_MODE=native | Client ID web e, no iOS, client ID iOS e esquema invertido correspondente. Configurar o cliente Android para as assinaturas de teste e da loja. |

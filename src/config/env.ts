@@ -15,7 +15,14 @@ function normalizeGoogleAuthMode(value: string | undefined): GoogleAuthMode {
 }
 
 export const env = {
-  privacyUrl: process.env.EXPO_PUBLIC_PRIVACY_URL?.trim() || '',
+  privacyUrl: normalizeUrl(
+    process.env.EXPO_PUBLIC_PRIVACY_URL,
+    'https://bsbimoveis.com.br/politica-de-privacidade',
+  ),
+  accountDeletionUrl: normalizeUrl(
+    process.env.EXPO_PUBLIC_ACCOUNT_DELETION_URL,
+    'https://bsbimoveis.com.br/exclusao-de-conta',
+  ),
   googleIosScheme: process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME?.trim() || '',
   mapsAndroidKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_API_KEY?.trim() || '',
   apiBaseUrl: normalizeUrl(

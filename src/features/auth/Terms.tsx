@@ -29,6 +29,15 @@ export function useTerms(enabled = true) {
 export function Terms() {
   const [open, setOpen] = useState(false);
   const query = useTerms(open);
+  const openExternalDocument = (url: string, label: string) => {
+    if (!url.startsWith('https://')) {
+      Alert.alert(`${label} indisponível`, 'O endereço público ainda não foi configurado.');
+      return;
+    }
+
+    void Linking.openURL(url).catch(() => Alert.alert(`Não foi possível abrir ${label.toLowerCase()}.`));
+  };
+
   return (
     <View style={styles.wrapper}>
       <Text style={styles.caption}>Leia os documentos antes de continuar:</Text>
@@ -42,24 +51,26 @@ export function Terms() {
         >
           <Text style={styles.link}>Termos de Uso</Text>
         </Pressable>
-        {env.privacyUrl.startsWith('https://') && (
-          <>
-            <Text style={styles.separator}>·</Text>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel="Política de Privacidade"
-              hitSlop={6}
-              onPress={() =>
-                void Linking.openURL(env.privacyUrl).catch(() =>
-                  Alert.alert('Não foi possível abrir a política.'),
-                )
-              }
-              style={styles.linkButton}
-            >
-              <Text style={styles.link}>Política de Privacidade</Text>
-            </Pressable>
-          </>
-        )}
+        <Text style={styles.separator}>·</Text>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Política de Privacidade"
+          hitSlop={6}
+          onPress={() => openExternalDocument(env.privacyUrl, 'Política de Privacidade')}
+          style={styles.linkButton}
+        >
+          <Text style={styles.link}>Política de Privacidade</Text>
+        </Pressable>
+        <Text style={styles.separator}>·</Text>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Página de exclusão de conta"
+          hitSlop={6}
+          onPress={() => openExternalDocument(env.accountDeletionUrl, 'página de exclusão')}
+          style={styles.linkButton}
+        >
+          <Text style={styles.link}>Excluir conta</Text>
+        </Pressable>
       </View>
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <SafeAreaView style={{ flex: 1, padding: 20, gap: 16 }}>

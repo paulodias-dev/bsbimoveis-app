@@ -4,6 +4,22 @@ import { Platform } from 'react-native';
 
 const STORAGE_KEY = 'bsb-imoveis-auth';
 
+function accountStorageKeys(userId: number | null | undefined): string[] {
+  if (!Number.isSafeInteger(userId) || !userId || userId <= 0) return [];
+
+  return [
+    `bsbimoveis:property-wizard:v2:${userId}`,
+    `bsb:search:v1:${userId}`,
+    `bsb:recent-searches:v1:${userId}`,
+  ];
+}
+
+/** Remove dados locais vinculados a uma conta, sem apagar preferências do aparelho. */
+export async function clearLocalAccountData(userId: number | null | undefined): Promise<void> {
+  const keys = accountStorageKeys(userId);
+  if (keys.length) await AsyncStorage.multiRemove(keys);
+}
+
 export async function readSecureSession<T>(): Promise<T | null> {
   try {
     const raw =

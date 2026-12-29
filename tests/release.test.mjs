@@ -10,6 +10,7 @@ const base = {
   EXPO_PUBLIC_API_BASE_URL: 'https://api.bsbimoveis.com.br/api',
   EXPO_PUBLIC_FRONTEND_URL: 'https://bsbimoveis.com.br',
   EXPO_PUBLIC_PRIVACY_URL: 'https://qa.bsbimoveis.com.br/policy',
+  EXPO_PUBLIC_ACCOUNT_DELETION_URL: 'https://qa.bsbimoveis.com.br/exclusao-de-conta',
   EXPO_PUBLIC_EAS_PROJECT_ID: '11111111-1111-4111-8111-111111111111',
   EXPO_PUBLIC_GOOGLE_AUTH_MODE: 'disabled',
 };
@@ -39,7 +40,7 @@ test('valida esquema do Google no iOS contra o client ID', () => {
     [],
   );
 });
-test('rejeita HTTP, segredos na URL, destino local e política ausente', () => {
+test('rejeita HTTP, segredos na URL, destino local e links obrigatórios ausentes', () => {
   for (const value of [
     'http://bsbimoveis.com.br',
     'https://a:b@bsbimoveis.com.br',
@@ -47,6 +48,7 @@ test('rejeita HTTP, segredos na URL, destino local e política ausente', () => {
     '',
   ]) {
     assert.ok(release.releaseIssues({ ...base, EXPO_PUBLIC_PRIVACY_URL: value }, 'ios').length);
+    assert.ok(release.releaseIssues({ ...base, EXPO_PUBLIC_ACCOUNT_DELETION_URL: value }, 'ios').length);
   }
 });
 test('aceite exige a mesma versão exibida', () => {
