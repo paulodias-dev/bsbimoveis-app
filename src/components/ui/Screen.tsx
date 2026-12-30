@@ -3,6 +3,8 @@ import { useScreenBlurTarget } from '@/navigation/TabSurface';
 import { usePathname } from 'expo-router';
 import type { PropsWithChildren, ReactNode } from 'react';
 import {
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -68,39 +70,51 @@ export function Screen({
         ]}
         edges={edges}
       >
-        {scroll ? (
-          <ScrollView
-            automaticallyAdjustKeyboardInsets
-            keyboardDismissMode="on-drag"
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            {...scrollProps}
-            contentContainerStyle={[
-              styles.scrollContent,
-              scrollProps?.contentContainerStyle,
-              reserve > 0 && { paddingBottom: reserve },
-            ]}
-          >
-            {content}
-          </ScrollView>
-        ) : (
-          content
-        )}
-        {footer && (
-          <View
-            style={{
-              padding: 12,
-              borderTopWidth: 1,
-              borderColor: colors.border,
-              backgroundColor: 'white',
-              width: '100%',
-              maxWidth: 960,
-              alignSelf: 'center',
-            }}
-          >
-            {footer}
-          </View>
-        )}
+        <KeyboardAvoidingView
+          style={styles.keyboardAvoiding}
+          // The footer is a sibling of the ScrollView. Using `padding` here
+          // keeps the container at its original height and can place that
+          // footer behind the keyboard on iOS. Reducing the available height
+          // makes both the scroll area and the footer participate in the
+          // resized layout.
+          behavior="height"
+          keyboardVerticalOffset={0}
+        >
+          {scroll ? (
+            <ScrollView
+              {...scrollProps}
+              style={[styles.scrollView, scrollProps?.style]}
+              automaticallyAdjustKeyboardInsets
+              keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={[
+                styles.scrollContent,
+                scrollProps?.contentContainerStyle,
+                reserve > 0 && { paddingBottom: reserve },
+              ]}
+            >
+              {content}
+            </ScrollView>
+          ) : (
+            content
+          )}
+          {footer && (
+            <View
+              style={{
+                padding: 12,
+                borderTopWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: 'white',
+                width: '100%',
+                maxWidth: 960,
+                alignSelf: 'center',
+              }}
+            >
+              {footer}
+            </View>
+          )}
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Surface>
   );
@@ -110,6 +124,12 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.white,
+  },
+  keyboardAvoiding: {
+    flex: 1,
+  },
+  scrollView: {
+    flex: 1,
   },
   panelSafeArea: {
     backgroundColor: 'transparent',

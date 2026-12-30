@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Property, PropertyPurpose } from '@/types/api';
+import { formatCurrencyValueBR, parseCurrencyValueBR } from '../../../utils/brCurrency.ts';
 
 const numberText = z
   .string()
@@ -18,6 +19,23 @@ const nonNegativeNumberText = numberText.refine(
   { message: 'O valor não pode ser negativo.' },
 );
 
+const moneyText = z
+  .string()
+  .trim()
+  .refine(
+    (value) => {
+      if (value === '') return true;
+      const parsed = parseCurrencyValueBR(value);
+      return parsed !== null && parsed >= 0 && parsed <= 9999999999.99;
+    },
+    { message: 'Informe um valor monetário válido.' },
+  );
+
+const nonNegativeMoneyText = moneyText.refine(
+  (value) => value === '' || (parseCurrencyValueBR(value) ?? -1) >= 0,
+  { message: 'O valor não pode ser negativo.' },
+);
+
 const integerText = nonNegativeNumberText.refine(
   (value) => value === '' || (/^\d+$/.test(value) && Number(value) <= 255),
   { message: 'Informe um inteiro de 0 a 255.' },
@@ -26,7 +44,7 @@ const integerText = nonNegativeNumberText.refine(
 const positiveMoneyText = z
   .string()
   .trim()
-  .refine((value) => Number(value.replace(',', '.')) > 0, {
+  .refine((value) => (parseCurrencyValueBR(value) ?? 0) > 0, {
     message: 'Informe um valor maior que zero.',
   });
 
@@ -45,19 +63,19 @@ export const detailsStepSchema = z
       .trim()
       .regex(/^[1-9]\d*$/, 'Selecione a categoria do imóvel.'),
     purpose: propertyPurposeSchema,
-    price_sale: nonNegativeNumberText,
-    price_rent: nonNegativeNumberText,
-    price_seasonal_daily: nonNegativeNumberText,
+    price_sale: nonNegativeMoneyText,
+    price_rent: nonNegativeMoneyText,
+    price_seasonal_daily: nonNegativeMoneyText,
     area_useful: nonNegativeNumberText,
     area_total: nonNegativeNumberText,
-    iptu: nonNegativeNumberText,
-    condo_fee: nonNegativeNumberText,
+    iptu: nonNegativeMoneyText,
+    condo_fee: nonNegativeMoneyText,
     bedrooms: integerText,
     bathrooms: integerText,
     parking_spaces: integerText,
   })
   .superRefine((values, context) => {
-    for (const field of ['area_useful', 'area_total', 'iptu', 'condo_fee'] as const) {
+    for (const field of ['area_useful', 'area_total'] as const) {
       const value = nullableNumber(values[field]);
       if (value !== null && (value > 99999999.99 || (field.startsWith('area') && value <= 0)))
         context.addIssue({
@@ -66,11 +84,19 @@ export const detailsStepSchema = z
           message: 'Confira o valor. A área deve ser positiva e o máximo é 99.999.999,99.',
         });
     }
+    for (const field of ['iptu', 'condo_fee'] as const) {
+      const value = nullableMoney(values[field]);
+      if (value !== null && value > 99999999.99)
+        context.addIssue({
+          code: 'custom',
+          path: [field],
+          message: 'Confira o valor. O máximo permitido é 99.999.999,99.',
+        });
+    }
     if (
       values.area_total &&
       (!values.area_useful ||
-        Number(values.area_total.replace(',', '.')) <
-          Number(values.area_useful.replace(',', '.')))
+        (nullableNumber(values.area_total) ?? 0) < (nullableNumber(values.area_useful) ?? 0))
     )
       context.addIssue({
         code: 'custom',
@@ -215,13 +241,13 @@ export function propertyToFormValues(property: Property): PropertyFormValues {
     description: property.description ?? '',
     category_id: asText(property.category_id ?? property.category?.id),
     purpose: property.purpose,
-    price_sale: asText(property.price_sale),
-    price_rent: asText(property.price_rent),
-    price_seasonal_daily: asText(property.price_seasonal_daily),
+    price_sale: formatCurrencyValueBR(property.price_sale),
+    price_rent: formatCurrencyValueBR(property.price_rent),
+    price_seasonal_daily: formatCurrencyValueBR(property.price_seasonal_daily),
     area_useful: asText(property.area_useful),
     area_total: asText(property.area_total),
-    iptu: asText(property.iptu),
-    condo_fee: asText(property.condo_fee),
+    iptu: formatCurrencyValueBR(property.iptu),
+    condo_fee: formatCurrencyValueBR(property.condo_fee),
     bedrooms: asText(property.bedrooms),
     bathrooms: asText(property.bathrooms),
     parking_spaces: asText(property.parking_spaces),
@@ -245,22 +271,26 @@ export function nullableNumber(value: string): number | null {
   return Number.isFinite(number) ? number : null;
 }
 
+export function nullableMoney(value: string): number | null {
+  return parseCurrencyValueBR(value);
+}
+
 export function buildDetailsPayload(values: PropertyFormValues) {
   const activePrice =
     values.purpose === 'rent'
       ? {
           price_sale: null,
-          price_rent: nullableNumber(values.price_rent),
+          price_rent: nullableMoney(values.price_rent),
           price_seasonal_daily: null,
         }
       : values.purpose === 'seasonal'
         ? {
             price_sale: null,
             price_rent: null,
-            price_seasonal_daily: nullableNumber(values.price_seasonal_daily),
+            price_seasonal_daily: nullableMoney(values.price_seasonal_daily),
           }
         : {
-            price_sale: nullableNumber(values.price_sale),
+            price_sale: nullableMoney(values.price_sale),
             price_rent: null,
             price_seasonal_daily: null,
           };
@@ -273,8 +303,8 @@ export function buildDetailsPayload(values: PropertyFormValues) {
     ...activePrice,
     ...(values.area_useful.trim() ? { area_useful: nullableNumber(values.area_useful) } : {}),
     ...(values.area_total.trim() ? { area_total: nullableNumber(values.area_total) } : {}),
-    iptu: nullableNumber(values.iptu),
-    condo_fee: nullableNumber(values.condo_fee),
+    iptu: nullableMoney(values.iptu),
+    condo_fee: nullableMoney(values.condo_fee),
     bedrooms: nullableNumber(values.bedrooms),
     bathrooms: nullableNumber(values.bathrooms),
     parking_spaces: nullableNumber(values.parking_spaces),

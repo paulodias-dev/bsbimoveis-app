@@ -103,7 +103,11 @@ export async function geocodeAddress(values: AddressSearchInput): Promise<Geocod
       Number.isFinite(Number(response.data.latitude)) &&
       Number.isFinite(Number(response.data.longitude))
     ) {
-      return response.data;
+      return {
+        ...response.data,
+        latitude: Number(response.data.latitude),
+        longitude: Number(response.data.longitude),
+      };
     }
   } catch {
     // O proxy do backend é preferencial; a consulta pública abaixo é somente fallback.

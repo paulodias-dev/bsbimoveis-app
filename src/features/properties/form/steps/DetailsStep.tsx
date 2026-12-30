@@ -84,8 +84,9 @@ export function DetailsStep({ categories }: DetailsStepProps) {
         <FormTextField
           name={priceField}
           label={priceLabel}
-          placeholder="0,00"
+          placeholder="R$ 0,00"
           keyboardType="decimal-pad"
+          currency
         />
       </Card>
 
@@ -151,10 +152,11 @@ export function DetailsStep({ categories }: DetailsStepProps) {
               name="condo_fee"
               label="Condomínio (R$)"
               keyboardType="decimal-pad"
+              currency
             />
           </View>
           <View style={styles.column}>
-            <FormTextField name="iptu" label="IPTU (R$)" keyboardType="decimal-pad" />
+            <FormTextField name="iptu" label="IPTU (R$)" keyboardType="decimal-pad" currency />
           </View>
         </View>
       </Card>

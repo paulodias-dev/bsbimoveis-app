@@ -4,7 +4,7 @@ import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Text } from '@/components/ui/Kit';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { Card } from '@/components/ui/Card';
@@ -22,6 +22,7 @@ import type {
 } from '@/features/commerce/rewards';
 import type { Property } from '@/types/api';
 import { apiClient } from '@/services/apiClient';
+import { GooglePlayBillingButton } from '@/features/commerce/GooglePlayBillingButton';
 
 export default function FeatureScreen() {
   const id = Number(useLocalSearchParams<{ id: string }>().id),
@@ -153,20 +154,38 @@ function Manage({ p, owner }: { p: Property; owner: number }) {
                   {o.name} · {o.duration_days} dias
                 </Text>
                 {!!o.description && <Text>{o.description}</Text>}
-                <Button
-                  label={'Gerar PIX · ' + money(o.price)}
-                  disabled={busy}
-                  onPress={() =>
-                    confirm(
-                      'Gerar PIX de ' +
-                        money(o.price) +
-                        ' por ' +
-                        o.duration_days +
-                        ' dias de destaque?',
-                      { type: 'pix', offer: o.id },
-                    )
-                  }
-                />
+                {Platform.OS === 'android' ? (
+                  o.google_play_product_id ? (
+                    <GooglePlayBillingButton
+                      productId={o.google_play_product_id}
+                      accountId={owner}
+                      endpoint={base + '/payments/google-play'}
+                      body={{ offer_id: o.id }}
+                      label={'Comprar no Google Play · ' + money(o.price)}
+                      disabled={busy}
+                      onSuccess={async () => {
+                        await Promise.all([refresh(), history.refetch()]);
+                      }}
+                    />
+                  ) : (
+                    <Text>Esta oferta ainda não está configurada para compras no Android.</Text>
+                  )
+                ) : (
+                  <Button
+                    label={'Gerar PIX · ' + money(o.price)}
+                    disabled={busy}
+                    onPress={() =>
+                      confirm(
+                        'Gerar PIX de ' +
+                          money(o.price) +
+                          ' por ' +
+                          o.duration_days +
+                          ' dias de destaque?',
+                        { type: 'pix', offer: o.id },
+                      )
+                    }
+                  />
+                )}
               </Card>
             ))}
         </>

@@ -1,4 +1,5 @@
 import { emptyFilters, purposes, type Filters, type Viewport } from './model.ts';
+import { formatCurrencyValueBR } from '../../utils/brCurrency.ts';
 
 export type FilterTag = { key: string; label: string; remove: Partial<Filters> };
 export function filterTags(
@@ -24,14 +25,17 @@ export function filterTags(
       max = f[`max_${kind}`];
     if (!min && !max) continue;
     const unit = kind === 'price' ? 'R$' : 'm²';
-    const value = min && max ? min + ' – ' + max : min ? 'A partir de ' + min : 'Até ' + max;
+    const formattedMin = kind === 'price' ? formatCurrencyValueBR(min) : min;
+    const formattedMax = kind === 'price' ? formatCurrencyValueBR(max) : max;
+    const value = min && max
+      ? formattedMin + ' – ' + formattedMax
+      : min
+        ? 'A partir de ' + formattedMin
+        : 'Até ' + formattedMax;
     add(
       kind,
       kind === 'price'
-        ? value.replace(
-            /^(Até |A partir de )?/,
-            (_, prefix: string | undefined) => (prefix || '') + 'R$ ',
-          )
+        ? value
         : value + ' ' + unit,
       { [`min_${kind}`]: '', [`max_${kind}`]: '' },
     );

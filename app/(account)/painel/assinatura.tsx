@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Text } from '@/components/ui/Kit';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -16,6 +16,7 @@ import { useWallet, useRefreshCommerce } from '@/features/commerce/queries';
 import { env } from '@/config/env';
 import { openBrowserAsync } from 'expo-web-browser';
 import { PlanSelector } from '@/features/subscription/PlanSelector';
+import { GooglePlayBillingButton } from '@/features/commerce/GooglePlayBillingButton';
 import {
   getPlans,
   getSubscription,
@@ -222,50 +223,74 @@ function SubscriptionPanel() {
         selectedPlan.is_active &&
         !selectedPlan.is_free &&
         Number(selectedPlan.price) > 0 ? (
-        <>
-          <Text style={{ fontWeight: '700', fontSize: 18 }}>Forma de pagamento</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Chip label="Pix" active={!cardPayment} onPress={() => chooseCard(false)} />
-            <Chip
-              label="Cartão no portal"
-              active={cardPayment}
-              onPress={() => chooseCard(true)}
-            />
-          </View>
-          <View style={{ display: cardPayment ? 'none' : 'flex' }}>
-            <PixCheckoutForm
-              key={selectedPlan.id}
-              plan={selectedPlan}
-              user={user}
-              onGenerated={(result) => setPayment({ ...result, planId: selectedPlan.id })}
-              onFeedback={handleFeedback}
-            />
-          </View>
-          {cardPayment && (
-            <Card style={styles.cardNotice}>
-              <Text style={styles.cardNoticeTitle}>Pagamento com cartão</Text>
-              <Text style={styles.cardNoticeText}>
-                Entre no portal com a mesma conta e escolha cartão para o plano{' '}
-                {selectedPlan.name}. Ao voltar, confira sua assinatura.
-              </Text>
-              <Button
-                label="Abrir checkout no portal"
-                variant="secondary"
-                onPress={async () => {
-                  try {
-                    await openBrowserAsync(portalCheckout(env.frontendUrl, selectedPlan.id));
-                    await refresh();
-                  } catch {
-                    handleFeedback(
-                      'Não foi possível abrir o portal ou atualizar sua assinatura.',
-                      'error',
-                    );
-                  }
-                }}
+        Platform.OS === 'android' ? (
+          <Card style={styles.cardNotice}>
+            <Text style={styles.cardNoticeTitle}>Pagamento seguro pelo Google Play</Text>
+            <Text style={styles.cardNoticeText}>
+              A compra é processada pela Play Store. Depois da confirmação, o plano é ativado
+              automaticamente nesta conta.
+            </Text>
+            {selectedPlan.google_play_product_id ? (
+              <GooglePlayBillingButton
+                productId={selectedPlan.google_play_product_id}
+                accountId={user.id}
+                endpoint="/payments/google-play"
+                label={'Comprar no Google Play · ' + formatCurrency(selectedPlan.price)}
+                onSuccess={refresh}
               />
-            </Card>
-          )}
-        </>
+            ) : (
+              <Text style={styles.cardNoticeText}>
+                Este plano ainda não está configurado para compras no Android. Escolha outro plano
+                ou fale com o suporte.
+              </Text>
+            )}
+          </Card>
+        ) : (
+          <>
+            <Text style={{ fontWeight: '700', fontSize: 18 }}>Forma de pagamento</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Chip label="Pix" active={!cardPayment} onPress={() => chooseCard(false)} />
+              <Chip
+                label="Cartão no portal"
+                active={cardPayment}
+                onPress={() => chooseCard(true)}
+              />
+            </View>
+            <View style={{ display: cardPayment ? 'none' : 'flex' }}>
+              <PixCheckoutForm
+                key={selectedPlan.id}
+                plan={selectedPlan}
+                user={user}
+                onGenerated={(result) => setPayment({ ...result, planId: selectedPlan.id })}
+                onFeedback={handleFeedback}
+              />
+            </View>
+            {cardPayment && (
+              <Card style={styles.cardNotice}>
+                <Text style={styles.cardNoticeTitle}>Pagamento com cartão</Text>
+                <Text style={styles.cardNoticeText}>
+                  Entre no portal com a mesma conta e escolha cartão para o plano{' '}
+                  {selectedPlan.name}. Ao voltar, confira sua assinatura.
+                </Text>
+                <Button
+                  label="Abrir checkout no portal"
+                  variant="secondary"
+                  onPress={async () => {
+                    try {
+                      await openBrowserAsync(portalCheckout(env.frontendUrl, selectedPlan.id));
+                      await refresh();
+                    } catch {
+                      handleFeedback(
+                        'Não foi possível abrir o portal ou atualizar sua assinatura.',
+                        'error',
+                      );
+                    }
+                  }}
+                />
+              </Card>
+            )}
+          </>
+        )
       ) : (
         <Text>Este plano não exige pagamento ou está indisponível para compra.</Text>
       )}

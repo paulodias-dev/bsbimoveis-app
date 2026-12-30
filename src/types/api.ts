@@ -126,6 +126,7 @@ export interface Plan {
   is_default: boolean;
   is_recommended: boolean;
   is_free: boolean;
+  google_play_product_id: string | null;
 }
 
 export interface Subscription {

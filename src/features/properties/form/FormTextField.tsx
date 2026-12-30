@@ -1,5 +1,7 @@
 import { Controller, useFormContext, type FieldPath } from 'react-hook-form';
 import { TextField } from '@/components/ui/TextField';
+import { formatCurrencyInputBR } from '@/utils/brCurrency';
+import { formatPostalCodeBR } from '@/utils/brMasks';
 import type { PropertyFormValues } from './schema';
 
 interface FormTextFieldProps {
@@ -11,6 +13,8 @@ interface FormTextFieldProps {
   numberOfLines?: number;
   keyboardType?: 'default' | 'numeric' | 'decimal-pad';
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  currency?: boolean;
+  postalCode?: boolean;
   onBlurValue?: (value: string) => void;
 }
 
@@ -23,6 +27,8 @@ export function FormTextField({
   numberOfLines,
   keyboardType,
   autoCapitalize,
+  currency = false,
+  postalCode = false,
   onBlurValue,
 }: FormTextFieldProps) {
   const { control } = useFormContext<PropertyFormValues>();
@@ -34,7 +40,15 @@ export function FormTextField({
       render={({ field: { value, onChange, onBlur }, fieldState: { error } }) => (
         <TextField
           label={label}
-          value={typeof value === 'string' ? value : ''}
+          value={
+            currency
+              ? formatCurrencyInputBR(typeof value === 'string' ? value : '')
+              : postalCode
+                ? formatPostalCodeBR(typeof value === 'string' ? value : '')
+              : typeof value === 'string'
+                ? value
+                : ''
+          }
           placeholder={placeholder}
           hint={hint}
           error={error?.message}
@@ -44,7 +58,15 @@ export function FormTextField({
           autoCapitalize={autoCapitalize}
           textAlignVertical={multiline ? 'top' : 'center'}
           style={multiline ? { minHeight: 120, paddingTop: 14 } : undefined}
-          onChangeText={onChange}
+          onChangeText={(nextValue) =>
+            onChange(
+              currency
+                ? formatCurrencyInputBR(nextValue)
+                : postalCode
+                  ? formatPostalCodeBR(nextValue)
+                  : nextValue,
+            )
+          }
           onBlur={() => {
             onBlur();
             onBlurValue?.(typeof value === 'string' ? value : '');

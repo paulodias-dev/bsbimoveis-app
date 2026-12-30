@@ -14,6 +14,7 @@ import { Text } from "@/components/ui/Kit";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { colors } from "@/theme/tokens";
+import { formatCurrencyValueBR, parseCurrencyInputBR } from "@/utils/brCurrency";
 import {
   getAmenities,
   getPropertyCategories,
@@ -242,15 +243,27 @@ function Form({
     label: string,
     numeric = false,
   ) {
+    const isCurrency = key === "min_price" || key === "max_price";
+    const currentValue = draft[key];
+    const displayValue = isCurrency
+      ? formatCurrencyValueBR(currentValue ? currentValue.replace(",", ".") : null)
+      : currentValue;
+
     return (
       <View style={{ flex: 1, minWidth: 0 }}>
         <TextField
           label={label}
-          value={draft[key]}
-          maxLength={key === "state" ? 2 : numeric ? 14 : 120}
+          value={displayValue}
+          maxLength={key === "state" ? 2 : isCurrency ? 24 : numeric ? 14 : 120}
           keyboardType={numeric ? "decimal-pad" : "default"}
           autoCapitalize={key === "state" ? "characters" : "words"}
-          onChangeText={(v) =>
+          onChangeText={(v) => {
+            if (isCurrency) {
+              const amount = parseCurrencyInputBR(v);
+              change({ [key]: amount === null ? "" : amount.toFixed(2).replace(".", ",") });
+              return;
+            }
+
             change({
               [key]:
                 key === "state"
@@ -258,8 +271,8 @@ function Form({
                   : numeric
                     ? v.replace(".", ",")
                     : v,
-            })
-          }
+            });
+          }}
         />
       </View>
     );

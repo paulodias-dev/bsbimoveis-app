@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FormProvider, useForm, type FieldPath, type UseFormSetError } from 'react-hook-form';
 import { Text } from '@/components/ui/Kit';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { ZodError } from 'zod';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -82,8 +82,19 @@ function applyValidationErrors(
   });
 }
 
-function coordinatesMatch(expected: number, actual: number | null): boolean {
-  return actual !== null && Math.abs(expected - actual) < 0.000001;
+function coordinatesMatch(
+  expected: number,
+  actual: number | string | null | undefined,
+): boolean {
+  const parsed = actual === null || actual === undefined || actual === ''
+    ? null
+    : Number(actual);
+
+  return (
+    parsed !== null &&
+    Number.isFinite(parsed) &&
+    Math.abs(expected - parsed) <= 0.00000005
+  );
 }
 
 function firstInvalidStep(error: ZodError): number {
@@ -139,6 +150,21 @@ function Wizard({ owner, propertyId }: PropertyWizardScreenProps & { owner: numb
   const [isUploading, setIsUploading] = useState(false);
   const [busyPhotoId, setBusyPhotoId] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    const showSubscription = Keyboard.addListener('keyboardDidShow', () => {
+      setKeyboardVisible(true);
+    });
+    const hideSubscription = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardVisible(false);
+    });
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
 
   const showFeedback = useCallback(
     (message: string | null, tone: 'success' | 'error' = 'success') => {
@@ -555,7 +581,40 @@ function Wizard({ owner, propertyId }: PropertyWizardScreenProps & { owner: numb
     return 'Solicitar publicação';
   }, [currentStep, publicationLocked, property]);
 
+  function handlePrimaryPress() {
+    if (property?.publication_status === 'approved' && changed(currentStep))
+      Alert.alert(
+        'Enviar para nova revisão?',
+        'Ao salvar as alterações, o anúncio sairá da vitrine até nova aprovação.',
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Salvar', onPress: () => void handlePrimaryAction() },
+        ],
+      );
+    else void handlePrimaryAction();
+  }
+
+  function handleExitToListings() {
+    const exit = () => router.dismissTo('/anuncios');
+    if (changed(currentStep) || (!property && isDirty))
+      Alert.alert('Sair sem salvar?', 'Os dados ainda não salvos serão descartados.', [
+        { text: 'Continuar editando', style: 'cancel' },
+        { text: 'Sair', style: 'destructive', onPress: exit },
+      ]);
+    else exit();
+  }
+
   const busy = preparing || isSaving || isUploading || isPublishing || busyPhotoId !== null;
+  const primaryButton = (
+    <Button
+      label={currentStep < 3 ? 'Salvar e continuar' : primaryLabel}
+      loading={isSaving || isPublishing}
+      disabled={busy || (currentStep === 4 && publicationLocked)}
+      onPress={handlePrimaryPress}
+      style={keyboardVisible ? styles.keyboardPrimaryButton : [styles.footerButton, { flex: 2 }]}
+    />
+  );
+
   if (fatal)
     return (
       <Screen>
@@ -611,37 +670,22 @@ function Wizard({ owner, propertyId }: PropertyWizardScreenProps & { owner: numb
       <Screen
         key={currentStep}
         footer={
-          <View style={styles.footerActions}>
-            {currentStep > 0 ? (
-              <Button
-                label="Voltar"
-                variant="secondary"
-                disabled={busy}
-                onPress={() => {
-                  navigate(currentStep - 1);
-                }}
-                style={styles.footerButton}
-              />
-            ) : null}
-            <Button
-              label={currentStep < 3 ? 'Salvar e continuar' : primaryLabel}
-              loading={isSaving || isPublishing}
-              disabled={busy || (currentStep === 4 && publicationLocked)}
-              onPress={() => {
-                if (property?.publication_status === 'approved' && changed(currentStep))
-                  Alert.alert(
-                    'Enviar para nova revisão?',
-                    'Ao salvar as alterações, o anúncio sairá da vitrine até nova aprovação.',
-                    [
-                      { text: 'Cancelar', style: 'cancel' },
-                      { text: 'Salvar', onPress: () => void handlePrimaryAction() },
-                    ],
-                  );
-                else void handlePrimaryAction();
-              }}
-              style={[styles.footerButton, { flex: 2 }]}
-            />
-          </View>
+          !keyboardVisible ? (
+            <View style={styles.footerActions}>
+              {currentStep > 0 ? (
+                <Button
+                  label="Voltar"
+                  variant="secondary"
+                  disabled={busy}
+                  onPress={() => {
+                    navigate(currentStep - 1);
+                  }}
+                  style={styles.footerButton}
+                />
+              ) : null}
+              {primaryButton}
+            </View>
+          ) : null
         }
       >
         <PageHeader
@@ -739,20 +783,24 @@ function Wizard({ owner, propertyId }: PropertyWizardScreenProps & { owner: numb
             <ReviewStep values={getValues()} property={property} categories={categories} />
           ) : null}
         </View>
-        <Button
-          disabled={busy}
-          label="Voltar para meus anúncios"
-          variant="secondary"
-          onPress={() => {
-            const exit = () => router.dismissTo('/anuncios');
-            if (changed(currentStep) || (!property && isDirty))
-              Alert.alert('Sair sem salvar?', 'Os dados ainda não salvos serão descartados.', [
-                { text: 'Continuar editando', style: 'cancel' },
-                { text: 'Sair', style: 'destructive', onPress: exit },
-              ]);
-            else exit();
-          }}
-        />
+        {keyboardVisible ? (
+          <View style={styles.keyboardActions}>
+            {primaryButton}
+            <Button
+              disabled={busy}
+              label="Voltar para meus anúncios"
+              variant="secondary"
+              onPress={handleExitToListings}
+            />
+          </View>
+        ) : (
+          <Button
+            disabled={busy}
+            label="Voltar para meus anúncios"
+            variant="secondary"
+            onPress={handleExitToListings}
+          />
+        )}
       </Screen>
     </FormProvider>
   );
@@ -765,4 +813,6 @@ const styles = StyleSheet.create({
   feedbackErrorText: { color: colors.danger, fontSize: 13, fontWeight: '700' },
   footerActions: { flexDirection: 'row', gap: spacing.sm },
   footerButton: { flex: 1, paddingHorizontal: spacing.sm },
+  keyboardActions: { gap: spacing.sm },
+  keyboardPrimaryButton: { paddingHorizontal: spacing.sm },
 });

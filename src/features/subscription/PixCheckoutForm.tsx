@@ -1,7 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import { useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Text } from '@/components/ui/Kit';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
@@ -11,23 +11,29 @@ import { TextField } from '@/components/ui/TextField';
 import { colors, radius, spacing } from '@/theme/tokens';
 import type { AuthUser, Plan } from '@/types/api';
 import { generatePixPayment, type PaymentResponse } from './subscriptionService';
+import {
+  brDocumentMaxLength,
+  digitsOnly,
+  formatBrDocument,
+  isValidBrDocument,
+} from '@/utils/brDocuments';
 
 const payerSchema = z
   .object({
     payer_name: z.string().trim().min(2, 'Informe o nome do pagador.'),
     payer_email: z.string().trim().email('Informe um e-mail válido.'),
     identification_type: z.enum(['CPF', 'CNPJ']),
-    identification_number: z
-      .string()
-      .transform((value) => value.replace(/\D/g, ''))
-      .refine((value) => value.length === 11 || value.length === 14, {
-        message: 'Informe um CPF ou CNPJ válido.',
-      }),
+    identification_number: z.string().transform(digitsOnly),
   })
-  .refine(
-    (v) => v.identification_number.length === (v.identification_type === 'CPF' ? 11 : 14),
-    { path: ['identification_number'], message: 'Confira o número e o tipo de documento.' },
-  );
+  .superRefine((values, context) => {
+    if (!isValidBrDocument(values.identification_number, values.identification_type)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['identification_number'],
+        message: `Informe um ${values.identification_type} válido.`,
+      });
+    }
+  });
 
 type PayerFormValues = z.input<typeof payerSchema>;
 
@@ -40,11 +46,15 @@ interface PixCheckoutFormProps {
 
 export function PixCheckoutForm({ plan, user, onGenerated, onFeedback }: PixCheckoutFormProps) {
   const {
+    clearErrors,
     control,
     handleSubmit,
+    setValue,
     formState: { isSubmitting },
   } = useForm<PayerFormValues>({
     resolver: zodResolver(payerSchema),
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
     defaultValues: {
       payer_name: user.name,
       payer_email: user.email,
@@ -52,6 +62,7 @@ export function PixCheckoutForm({ plan, user, onGenerated, onFeedback }: PixChec
       identification_number: '',
     },
   });
+  const identificationType = useWatch({ control, name: 'identification_type' });
 
   const intent = useRef<string | null>(null);
   const submit = handleSubmit(async (rawValues) => {
@@ -132,7 +143,16 @@ export function PixCheckoutForm({ plan, user, onGenerated, onFeedback }: PixChec
                   key={type}
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
-                  onPress={() => field.onChange(type)}
+                  onPress={() => {
+                    field.onChange(type);
+                    // CPF and CNPJ have different check digits; never carry one document
+                    // into the other type and make the user validate an accidental hybrid.
+                    setValue('identification_number', '', {
+                      shouldDirty: true,
+                      shouldValidate: false,
+                    });
+                    clearErrors('identification_number');
+                  }}
                   style={[styles.documentOption, selected && styles.documentOptionSelected]}
                 >
                   <Text
@@ -157,9 +177,12 @@ export function PixCheckoutForm({ plan, user, onGenerated, onFeedback }: PixChec
             label="CPF ou CNPJ"
             value={field.value}
             onBlur={field.onBlur}
-            onChangeText={field.onChange}
+            onChangeText={(value) => field.onChange(formatBrDocument(value, identificationType))}
             error={fieldState.error?.message}
-            keyboardType="numeric"
+            keyboardType="number-pad"
+            maxLength={brDocumentMaxLength(identificationType)}
+            placeholder={identificationType === 'CPF' ? '000.000.000-00' : '00.000.000/0000-00'}
+            autoCorrect={false}
           />
         )}
       />

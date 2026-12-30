@@ -66,6 +66,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         { androidGoogleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_API_KEY },
       ],
       ['expo-secure-store', { faceIDPermission: false }],
+      'expo-iap',
       ...(resolveGoogleAuthMode(process.env.EXPO_PUBLIC_GOOGLE_AUTH_MODE) === 'native' &&
       process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME
         ? [

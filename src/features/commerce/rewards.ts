@@ -29,6 +29,7 @@ export interface PropertyFeatureOffer {
   price: string | number;
   is_active: boolean;
   sort_order: number;
+  google_play_product_id: string | null;
 }
 
 export interface PropertyFeatureOrder {
